@@ -1,0 +1,19 @@
+#!/bin/bash
+set -euo pipefail
+
+if [[ $# -ne 1 ]]; then
+    echo "Usage: $0 <repository-url>" >&2
+    exit 1
+fi
+
+repo_url="$1"
+repo_name=$(basename "$repo_url" .git)
+
+mkdir -- "$repo_name"
+cd -- "$repo_name"
+
+git clone --bare "$repo_url" .bare
+echo "gitdir: ./.bare" > .git
+
+git config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+git fetch origin
