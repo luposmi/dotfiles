@@ -314,44 +314,22 @@ hl.gesture({
 local mainMod = "SUPER"
 
 
--- Utility programs
+-- Utility programs (handled by Quickshell dialogs & launcher)
 hl.bind(
     mainMod .. " + A",
-    hl.dsp.exec_cmd("~/.config/scripts/set-audio-sink")
+    hl.dsp.global("quickshell:audioOutputToggle")
 )
 
 hl.bind(
     mainMod .. " + B",
-    hl.dsp.exec_cmd("~/.config/scripts/connect_bluetooth_device")
+    hl.dsp.global("quickshell:bluetoothToggle")
 )
 
-
--- Application launcher.
---
--- Your old config focused Rofi after 200ms and then again after another
--- 200ms. Do the same using Lua rather than calling old-style
--- `hyprctl dispatch focuswindow`.
-local function focusRofi()
-    hl.dispatch(
-        hl.dsp.focus({
-            window = "class:^(Rofi)$",
-        })
-    )
-end
-
-hl.bind(mainMod .. " + D", function()
-    hl.exec_cmd("rofi -show drun")
-
-    hl.timer(focusRofi, {
-        timeout = 200,
-        type = "oneshot",
-    })
-
-    hl.timer(focusRofi, {
-        timeout = 400,
-        type = "oneshot",
-    })
-end)
+-- Application launcher (Quickshell Search/Overview)
+hl.bind(
+    mainMod .. " + D",
+    hl.dsp.global("quickshell:searchToggle")
+)
 
 
 -- General
