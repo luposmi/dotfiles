@@ -1,6 +1,11 @@
 {
   "appearance": {
     "palette": {
+{{- if eq .chezmoi.hostname "bogo-laptop" }}
+      "accentColor": "#f37605",
+{{- else }}
+      "accentColor": "",
+{{- end }}
       "type": "scheme-fidelity"
     },
     "transparency": {
@@ -16,7 +21,11 @@
     }
   },
   "background": {
+{{- if eq .chezmoi.hostname "bogo-laptop" }}
+    "wallpaperPath": "{{ .chezmoi.homeDir }}/.config/assets/tkda3ntcfrh71.png"
+{{- else }}
     "wallpaperPath": "{{ .chezmoi.homeDir }}/.config/assets/wallpaper.jpg"
+{{- end }}
   },
   "bar": {
     "vertical": true,

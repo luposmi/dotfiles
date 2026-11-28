@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+colors_file={{ .chezmoi.homeDir | quote }}/.local/state/quickshell/user/generated/colors.json
+if command -v matugen >/dev/null 2>&1 && [ ! -f "$colors_file" ]; then
+    mkdir -p "$(dirname "$colors_file")" "$(dirname "$colors_file")/wallpaper"
+{{- if eq .chezmoi.hostname "bogo-laptop" }}
+    matugen color hex --mode dark --type scheme-fidelity "#f37605"
+{{- else }}
+    wallpaper={{ .chezmoi.homeDir | quote }}/.config/assets/wallpaper.jpg
+    if [ -f "$wallpaper" ]; then
+        matugen image --mode dark --type scheme-fidelity --source-color-index 0 "$wallpaper"
+    fi
+{{- end }}
+fi
