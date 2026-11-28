@@ -1,5 +1,6 @@
 {
   "appearance": {
+    "fakeScreenRounding": 0,
     "palette": {
 {{- if eq .chezmoi.hostname "bogo-laptop" }}
       "accentColor": "#f37605",
@@ -22,12 +23,18 @@
   },
   "background": {
 {{- if eq .chezmoi.hostname "bogo-laptop" }}
-    "wallpaperPath": "{{ .chezmoi.homeDir }}/.config/assets/tkda3ntcfrh71.png"
+    "wallpaperPath": "{{ .chezmoi.homeDir }}/.config/assets/tkda3ntcfrh71.png",
 {{- else }}
-    "wallpaperPath": "{{ .chezmoi.homeDir }}/.config/assets/wallpaper.jpg"
+    "wallpaperPath": "{{ .chezmoi.homeDir }}/.config/assets/wallpaper.jpg",
 {{- end }}
+    "widgets": {
+      "clock": {
+        "enable": false
+      }
+    }
   },
   "bar": {
+    "cornerStyle": 0,
     "vertical": true,
     "workspaces": {
       "monochromeIcons": false
@@ -35,6 +42,9 @@
   },
   "dock": {
     "monochromeIcons": false
+  },
+  "notifications": {
+    "timeout": 20000
   },
   "tray": {
     "monochromeIcons": false
