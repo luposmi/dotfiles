@@ -119,6 +119,22 @@ hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 -- INPUT / APPEARANCE
 --------------------
 
+local function read_theme_color(key, fallback)
+    local path = (os.getenv("HOME") or "") .. "/.local/state/quickshell/user/generated/colors.json"
+    local f = io.open(path, "r")
+    if not f then return fallback end
+    local content = f:read("*a")
+    f:close()
+    local hex = content:match('"' .. key .. '"%s*:%s*"#([0-9a-fA-F]+)"')
+    if hex and #hex == 6 then
+        return "rgba(" .. hex .. "ff)"
+    end
+    return fallback
+end
+
+local active_border_col = read_theme_color("outline", "rgba(a68b7cff)")
+local inactive_border_col = read_theme_color("surface_container_highest", "rgba(40322aff)")
+
 hl.config({
     input = {
         kb_layout = "custom",
@@ -130,20 +146,13 @@ hl.config({
     },
 
     general = {
-        gaps_in = 4,
-        gaps_out = 8,
-        border_size = 1,
+        gaps_in = -1,
+        gaps_out = 0,
+        border_size = 2,
 
         col = {
-            active_border = {
-                colors = {
-                    "rgba(33ccffee)",
-                    "rgba(00ff99ee)",
-                },
-                angle = 45,
-            },
-
-            inactive_border = "rgba(595959aa)",
+            active_border = active_border_col,
+            inactive_border = inactive_border_col,
         },
 
         layout = "dwindle",
@@ -205,9 +214,7 @@ hl.config({
 
 hl.animation({
     leaf = "windows",
-    enabled = true,
-    speed = 2,
-    bezier = "default",
+    enabled = false,
 })
 
 hl.animation({
@@ -412,6 +419,39 @@ hl.bind(
 --------------------
 
 hl.window_rule({
+    name = "square-tiled",
+
+    match = {
+        float = false,
+    },
+
+    rounding = 0,
+})
+
+hl.window_rule({
+    name = "noborder-single",
+
+    match = {
+        float = false,
+        workspace = "w[tv1]",
+    },
+
+    border_size = 0,
+})
+
+hl.window_rule({
+    name = "noborder-maximized",
+
+    match = {
+        float = false,
+        workspace = "f[1]",
+    },
+
+    border_size = 0,
+    rounding = 0,
+})
+
+hl.window_rule({
     name = "noborder-fullscreen",
 
     match = {
@@ -419,6 +459,8 @@ hl.window_rule({
     },
 
     decorate = false,
+    border_size = 0,
+    rounding = 0,
 })
 
 -- Window & Layer rules for Quickshell (ported from end-4/dots-hyprland)
@@ -494,27 +536,34 @@ hl.bind(
 
 
 -- Move windows
+local function move_window_and_refresh(dir)
+    return function()
+        hl.dispatch(hl.dsp.window.move({ direction = dir }))
+        hl.exec_cmd("qs -c ii ipc call bar refreshCorners")
+    end
+end
+
 hl.bind(
     mainMod .. " + SHIFT + left",
-    hl.dsp.window.move({ direction = "l" }),
+    move_window_and_refresh("l"),
     { description = "Windows: Move window left" }
 )
 
 hl.bind(
     mainMod .. " + SHIFT + right",
-    hl.dsp.window.move({ direction = "r" }),
+    move_window_and_refresh("r"),
     { description = "Windows: Move window right" }
 )
 
 hl.bind(
     mainMod .. " + SHIFT + up",
-    hl.dsp.window.move({ direction = "u" }),
+    move_window_and_refresh("u"),
     { description = "Windows: Move window up" }
 )
 
 hl.bind(
     mainMod .. " + SHIFT + down",
-    hl.dsp.window.move({ direction = "d" }),
+    move_window_and_refresh("d"),
     { description = "Windows: Move window down" }
 )
 
