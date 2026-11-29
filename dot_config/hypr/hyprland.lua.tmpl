@@ -317,62 +317,73 @@ local mainMod = "SUPER"
 -- Utility programs (handled by Quickshell dialogs & launcher)
 hl.bind(
     mainMod .. " + A",
-    hl.dsp.global("quickshell:audioOutputToggle")
+    hl.dsp.global("quickshell:audioOutputToggle"),
+    { description = "Apps: Audio output & volume mixer" }
 )
 
 hl.bind(
     mainMod .. " + B",
-    hl.dsp.global("quickshell:bluetoothToggle")
+    hl.dsp.global("quickshell:bluetoothToggle"),
+    { description = "Apps: Bluetooth devices" }
 )
 
 -- Application launcher (Centered Quickshell popup)
 hl.bind(
     mainMod .. " + D",
-    hl.dsp.global("quickshell:launcherToggle")
+    hl.dsp.global("quickshell:launcherToggle"),
+    { description = "Apps: Application launcher" }
 )
 
 
 -- General
 hl.bind(
     mainMod .. " + X",
-    hl.dsp.exec_cmd("swaylock")
+    hl.dsp.exec_cmd("swaylock"),
+    { description = "System: Lock screen" }
 )
 
 hl.bind(
     mainMod .. " + Q",
-    hl.dsp.exec_cmd("alacritty -e zellij")
+    hl.dsp.exec_cmd("alacritty -e zellij"),
+    { description = "Apps: Terminal (Zellij)" }
 )
 
 hl.bind(
     mainMod .. " + SHIFT + Q",
-    hl.dsp.exec_cmd("alacritty")
+    hl.dsp.exec_cmd("alacritty"),
+    { description = "Apps: Terminal (Alacritty)" }
 )
 
 hl.bind(
     mainMod .. " + C",
-    hl.dsp.window.close()
+    hl.dsp.window.close(),
+    { description = "Windows: Close window" }
 )
 
 hl.bind(
     mainMod .. " + SHIFT + P",
-    hl.dsp.exit()
+    hl.dsp.exit(),
+    { description = "System: Exit Hyprland" }
 )
 
 hl.bind(
     mainMod .. " + E",
-    hl.dsp.exec_cmd("dolphin")
+    hl.dsp.exec_cmd("dolphin"),
+    { description = "Apps: File manager (Dolphin)" }
 )
 
 hl.bind(
     mainMod .. " + V",
     hl.dsp.window.float({
         action = "toggle",
-    })
+    }),
+    { description = "Windows: Toggle floating" }
 )
 
 hl.bind(
     mainMod .. " + R",
-    hl.dsp.exec_cmd("wofi --show run")
+    hl.dsp.exec_cmd("wofi --show run"),
+    { description = "Apps: Run command (Wofi)" }
 )
 
 
@@ -383,14 +394,16 @@ hl.bind(
     mainMod .. " + F",
     hl.dsp.window.fullscreen({
         mode = "maximized",
-    })
+    }),
+    { description = "Windows: Maximize window" }
 )
 
 hl.bind(
     mainMod .. " + SHIFT + F",
     hl.dsp.window.fullscreen({
         mode = "fullscreen",
-    })
+    }),
+    { description = "Windows: Fullscreen window" }
 )
 
 
@@ -457,44 +470,52 @@ hl.layer_rule({ match = { namespace = "quickshell:sidebarLeft" }, animation = "s
 -- Move focus
 hl.bind(
     mainMod .. " + left",
-    hl.dsp.focus({ direction = "l" })
+    hl.dsp.focus({ direction = "l" }),
+    { description = "Windows: Focus left" }
 )
 
 hl.bind(
     mainMod .. " + right",
-    hl.dsp.focus({ direction = "r" })
+    hl.dsp.focus({ direction = "r" }),
+    { description = "Windows: Focus right" }
 )
 
 hl.bind(
     mainMod .. " + up",
-    hl.dsp.focus({ direction = "u" })
+    hl.dsp.focus({ direction = "u" }),
+    { description = "Windows: Focus up" }
 )
 
 hl.bind(
     mainMod .. " + down",
-    hl.dsp.focus({ direction = "d" })
+    hl.dsp.focus({ direction = "d" }),
+    { description = "Windows: Focus down" }
 )
 
 
 -- Move windows
 hl.bind(
     mainMod .. " + SHIFT + left",
-    hl.dsp.window.move({ direction = "l" })
+    hl.dsp.window.move({ direction = "l" }),
+    { description = "Windows: Move window left" }
 )
 
 hl.bind(
     mainMod .. " + SHIFT + right",
-    hl.dsp.window.move({ direction = "r" })
+    hl.dsp.window.move({ direction = "r" }),
+    { description = "Windows: Move window right" }
 )
 
 hl.bind(
     mainMod .. " + SHIFT + up",
-    hl.dsp.window.move({ direction = "u" })
+    hl.dsp.window.move({ direction = "u" }),
+    { description = "Windows: Move window up" }
 )
 
 hl.bind(
     mainMod .. " + SHIFT + down",
-    hl.dsp.window.move({ direction = "d" })
+    hl.dsp.window.move({ direction = "d" }),
+    { description = "Windows: Move window down" }
 )
 
 
@@ -513,7 +534,8 @@ for i = 1, 10 do
         mainMod .. " + " .. key,
         hl.dsp.focus({
             workspace = i,
-        })
+        }),
+        { description = "Workspaces: Switch to workspace " .. i }
     )
 
     hl.bind(
@@ -521,7 +543,8 @@ for i = 1, 10 do
         hl.dsp.window.move({
             workspace = i,
             follow = false,
-        })
+        }),
+        { description = "Workspaces: Move window to workspace " .. i }
     )
 end
 
@@ -531,14 +554,16 @@ hl.bind(
     mainMod .. " + mouse_down",
     hl.dsp.focus({
         workspace = "e+1",
-    })
+    }),
+    { description = "Workspaces: Next workspace" }
 )
 
 hl.bind(
     mainMod .. " + mouse_up",
     hl.dsp.focus({
         workspace = "e-1",
-    })
+    }),
+    { description = "Workspaces: Previous workspace" }
 )
 
 
@@ -552,6 +577,7 @@ hl.bind(
     hl.dsp.window.drag(),
     {
         mouse = true,
+        description = "Windows: Drag window",
     }
 )
 
@@ -561,6 +587,7 @@ hl.bind(
     hl.dsp.window.resize(),
     {
         mouse = true,
+        description = "Windows: Resize window",
     }
 )
 
@@ -577,6 +604,7 @@ hl.bind(
     hl.dsp.exec_cmd("playerctl play-pause"),
     {
         locked = true,
+        description = "Media: Play / pause",
     }
 )
 
@@ -585,6 +613,7 @@ hl.bind(
     hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),
     {
         locked = true,
+        description = "Media: Toggle mute",
     }
 )
 
@@ -593,6 +622,7 @@ hl.bind(
     hl.dsp.exec_cmd("playerctl previous"),
     {
         locked = true,
+        description = "Media: Previous track",
     }
 )
 
@@ -601,6 +631,7 @@ hl.bind(
     hl.dsp.exec_cmd("playerctl next"),
     {
         locked = true,
+        description = "Media: Next track",
     }
 )
 
@@ -609,6 +640,7 @@ hl.bind(
     hl.dsp.exec_cmd("pactl set-sink-mute @DEFAULT_SINK@ toggle"),
     {
         locked = true,
+        description = "Media: Mute audio sink",
     }
 )
 
@@ -618,6 +650,7 @@ hl.bind(
     {
         locked = true,
         repeating = true,
+        description = "Media: Volume +5%",
     }
 )
 
@@ -627,6 +660,7 @@ hl.bind(
     {
         locked = true,
         repeating = true,
+        description = "Media: Volume -5%",
     }
 )
 
@@ -635,6 +669,7 @@ hl.bind(
     hl.dsp.exec_cmd("playerctl next"),
     {
         locked = true,
+        description = "Media: Next track",
     }
 )
 
@@ -643,6 +678,7 @@ hl.bind(
     hl.dsp.exec_cmd("playerctl previous"),
     {
         locked = true,
+        description = "Media: Previous track",
     }
 )
 
@@ -657,6 +693,7 @@ hl.bind(
     {
         locked = true,
         repeating = true,
+        description = "Media: Brightness +10%",
     }
 )
 
@@ -666,6 +703,7 @@ hl.bind(
     {
         locked = true,
         repeating = true,
+        description = "Media: Brightness -10%",
     }
 )
 
@@ -675,6 +713,7 @@ hl.bind(
     {
         locked = true,
         repeating = true,
+        description = "Media: Brightness +1%",
     }
 )
 
@@ -684,6 +723,7 @@ hl.bind(
     {
         locked = true,
         repeating = true,
+        description = "Media: Brightness -1%",
     }
 )
 
@@ -694,17 +734,20 @@ hl.bind(
 
 hl.bind(
     mainMod .. " + O",
-    hl.dsp.exec_cmd("~/.config/scripts/screenshot_area")
+    hl.dsp.exec_cmd("~/.config/scripts/screenshot_area"),
+    { description = "Screenshots: Area screenshot" }
 )
 
 hl.bind(
     mainMod .. " + I",
-    hl.dsp.exec_cmd("~/.config/scripts/screenshot_screen")
+    hl.dsp.exec_cmd("~/.config/scripts/screenshot_screen"),
+    { description = "Screenshots: Screen screenshot" }
 )
 
 hl.bind(
     mainMod .. " + U",
-    hl.dsp.exec_cmd("~/.config/scripts/screenshot_allhypr")
+    hl.dsp.exec_cmd("~/.config/scripts/screenshot_allhypr"),
+    { description = "Screenshots: All screens screenshot" }
 )
 
 
@@ -712,12 +755,12 @@ hl.bind(
 -- QUICKSHELL (end-4 ii)
 --------------------
 
-hl.bind(mainMod .. " + N", hl.dsp.global("quickshell:sidebarRightToggle"))
-hl.bind(mainMod .. " + S", hl.dsp.global("quickshell:sidebarLeftToggle"))
-hl.bind(mainMod .. " + Tab", hl.dsp.global("quickshell:overviewWorkspacesToggle"))
-hl.bind(mainMod .. " + M", hl.dsp.global("quickshell:mediaControlsToggle"))
-hl.bind(mainMod .. " + G", hl.dsp.global("quickshell:overlayToggle"))
-hl.bind(mainMod .. " + J", hl.dsp.global("quickshell:barToggle"))
-hl.bind(mainMod .. " + Slash", hl.dsp.global("quickshell:cheatsheetToggle"))
-hl.bind("CTRL + " .. mainMod .. " + SHIFT + D", hl.dsp.global("quickshell:toggleLightDark"))
-hl.bind("CTRL + " .. mainMod .. " + R", hl.dsp.exec_cmd("killall qs quickshell; qs -c ii &"))
+hl.bind(mainMod .. " + N", hl.dsp.global("quickshell:sidebarRightToggle"), { description = "Shell: Toggle right sidebar" })
+hl.bind(mainMod .. " + S", hl.dsp.global("quickshell:sidebarLeftToggle"), { description = "Shell: Toggle left sidebar" })
+hl.bind(mainMod .. " + Tab", hl.dsp.global("quickshell:overviewWorkspacesToggle"), { description = "Shell: Toggle overview" })
+hl.bind(mainMod .. " + M", hl.dsp.global("quickshell:mediaControlsToggle"), { description = "Shell: Toggle media controls" })
+hl.bind(mainMod .. " + G", hl.dsp.global("quickshell:overlayToggle"), { description = "Shell: Toggle widget overlay" })
+hl.bind(mainMod .. " + J", hl.dsp.global("quickshell:barToggle"), { description = "Shell: Toggle bar" })
+hl.bind(mainMod .. " + Slash", hl.dsp.global("quickshell:cheatsheetToggle"), { description = "Shell: Toggle cheatsheet" })
+hl.bind("CTRL + " .. mainMod .. " + SHIFT + D", hl.dsp.global("quickshell:toggleLightDark"), { description = "Shell: Toggle light/dark mode" })
+hl.bind("CTRL + " .. mainMod .. " + R", hl.dsp.exec_cmd("killall qs quickshell; qs -c ii &"), { description = "Shell: Reload Quickshell" })
