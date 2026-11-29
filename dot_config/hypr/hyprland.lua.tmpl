@@ -368,9 +368,9 @@ hl.bind(
 )
 
 hl.bind(
-    mainMod .. " + SHIFT + P",
-    hl.dsp.exit(),
-    { description = "System: Exit Hyprland" }
+    mainMod .. " + P",
+    hl.dsp.global("quickshell:sessionToggle"),
+    { description = "System: Power / session menu" }
 )
 
 hl.bind(
@@ -738,7 +738,7 @@ hl.bind(
 
 hl.bind(
     "XF86MonBrightnessUp",
-    hl.dsp.exec_cmd("brightnessctl set 10%+"),
+    hl.dsp.exec_cmd("brightnessctl set 10%+ && qs -c ii ipc call brightness refresh"),
     {
         locked = true,
         repeating = true,
@@ -748,7 +748,7 @@ hl.bind(
 
 hl.bind(
     "XF86MonBrightnessDown",
-    hl.dsp.exec_cmd("brightnessctl set 10%-"),
+    hl.dsp.exec_cmd("brightnessctl set 10%- && qs -c ii ipc call brightness refresh"),
     {
         locked = true,
         repeating = true,
@@ -758,7 +758,7 @@ hl.bind(
 
 hl.bind(
     "SHIFT + XF86MonBrightnessUp",
-    hl.dsp.exec_cmd("brightnessctl set 1%+"),
+    hl.dsp.exec_cmd("brightnessctl set 1%+ && qs -c ii ipc call brightness refresh"),
     {
         locked = true,
         repeating = true,
@@ -768,7 +768,47 @@ hl.bind(
 
 hl.bind(
     "SHIFT + XF86MonBrightnessDown",
-    hl.dsp.exec_cmd("brightnessctl set 1%-"),
+    hl.dsp.exec_cmd("brightnessctl set 1%- && qs -c ii ipc call brightness refresh"),
+    {
+        locked = true,
+        repeating = true,
+        description = "Media: Brightness -1%",
+    }
+)
+
+hl.bind(
+    mainMod .. " + F6",
+    hl.dsp.exec_cmd("brightnessctl set 10%+ && qs -c ii ipc call brightness refresh"),
+    {
+        locked = true,
+        repeating = true,
+        description = "Media: Brightness +10%",
+    }
+)
+
+hl.bind(
+    mainMod .. " + F5",
+    hl.dsp.exec_cmd("brightnessctl set 10%- && qs -c ii ipc call brightness refresh"),
+    {
+        locked = true,
+        repeating = true,
+        description = "Media: Brightness -10%",
+    }
+)
+
+hl.bind(
+    mainMod .. " + SHIFT + F6",
+    hl.dsp.exec_cmd("brightnessctl set 1%+ && qs -c ii ipc call brightness refresh"),
+    {
+        locked = true,
+        repeating = true,
+        description = "Media: Brightness +1%",
+    }
+)
+
+hl.bind(
+    mainMod .. " + SHIFT + F5",
+    hl.dsp.exec_cmd("brightnessctl set 1%- && qs -c ii ipc call brightness refresh"),
     {
         locked = true,
         repeating = true,
@@ -778,25 +818,25 @@ hl.bind(
 
 
 --------------------
--- SCREENSHOTS
+-- SCREENSHOTS (end-4 ii)
 --------------------
 
 hl.bind(
     mainMod .. " + O",
-    hl.dsp.exec_cmd("~/.config/scripts/screenshot_area"),
+    hl.dsp.global("quickshell:regionScreenshot"),
     { description = "Screenshots: Area screenshot" }
 )
 
 hl.bind(
     mainMod .. " + I",
-    hl.dsp.exec_cmd("~/.config/scripts/screenshot_screen"),
-    { description = "Screenshots: Screen screenshot" }
+    hl.dsp.exec_cmd("bash -c 'dir=\"$(xdg-user-dir PICTURES)/Screenshots\"; mkdir -p \"$dir\"; grim -o \"$(hyprctl activeworkspace -j | jq -r .monitor)\" - | tee >(wl-copy --type image/png) > \"$dir/Screenshot_$(date +%Y-%m-%d_%H.%M.%S).png\"'"),
+    { locked = true, description = "Screenshots: Screen screenshot" }
 )
 
 hl.bind(
     mainMod .. " + U",
-    hl.dsp.exec_cmd("~/.config/scripts/screenshot_allhypr"),
-    { description = "Screenshots: All screens screenshot" }
+    hl.dsp.exec_cmd("bash -c 'dir=\"$(xdg-user-dir PICTURES)/Screenshots\"; mkdir -p \"$dir\"; grim - | tee >(wl-copy --type image/png) > \"$dir/Screenshot_$(date +%Y-%m-%d_%H.%M.%S).png\"'"),
+    { locked = true, description = "Screenshots: All screens screenshot" }
 )
 
 
