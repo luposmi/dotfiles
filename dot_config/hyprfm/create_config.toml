@@ -1,0 +1,17 @@
+[general]
+theme = "matugen"
+dark_theme = "matugen"
+light_theme = "matugen"
+default_view = "miller"
+show_hidden = false
+sort_by = "name"
+sort_ascending = true
+remember_sort_per_folder = true
+dependency_startup_check = false
+
+[appearance]
+radius_small = 6
+radius_medium = 12
+radius_large = 18
+transparency_enabled = true
+transparency_level = 1.0

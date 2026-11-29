@@ -8,3 +8,7 @@ output_path = '~/.local/state/quickshell/user/generated/colors.json'
 [templates.wallpaper]
 input_path = '~/.config/matugen/templates/wallpaper.txt'
 output_path = '~/.local/state/quickshell/user/generated/wallpaper/path.txt'
+
+[templates.hyprfm]
+input_path = '~/.config/matugen/templates/hyprfm-theme.toml'
+output_path = '~/.config/hyprfm/themes/matugen.toml'

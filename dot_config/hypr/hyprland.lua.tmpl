@@ -164,7 +164,7 @@ hl.config({
 
         blur = {
             enabled = true,
-            xray = true,
+            xray = false,
             special = false,
             new_optimizations = true,
             size = 10,
@@ -375,8 +375,8 @@ hl.bind(
 
 hl.bind(
     mainMod .. " + E",
-    hl.dsp.exec_cmd("dolphin"),
-    { description = "Apps: File manager (Dolphin)" }
+    hl.dsp.exec_cmd("flatpak run io.github.soyeb_jim285.HyprFM"),
+    { description = "Apps: File manager (HyprFM)" }
 )
 
 hl.bind(
@@ -465,11 +465,25 @@ hl.window_rule({
 
 -- Window & Layer rules for Quickshell (ported from end-4/dots-hyprland)
 hl.window_rule({ match = { class = "^()$", title = "^()$" }, no_blur = true })
-hl.window_rule({ match = { class = ".*" }, no_blur = true })
+hl.window_rule({ match = { class = "negative:^(hyprfm|io\\.github\\.soyeb_jim285\\.HyprFM)$" }, no_blur = true })
 hl.window_rule({ match = { float = 0 }, no_shadow = true })
 hl.window_rule({ match = { title = ".*Welcome" }, float = true })
 hl.window_rule({ match = { title = "^(illogical-impulse Settings)$" }, float = true })
 hl.window_rule({ match = { title = ".*Shell conflicts.*" }, float = true })
+
+hl.window_rule({
+    name = "hyprfm-floating",
+    match = {
+        class = "^(hyprfm|io\\.github\\.soyeb_jim285\\.HyprFM)$",
+    },
+    float = true,
+    center = true,
+    size = { "(monitor_w*0.60)", "(monitor_h*0.68)" },
+    no_blur = false,
+    xray = false,
+    opacity = "0.80 0.74",
+    rounding = 18,
+})
 
 hl.layer_rule({ match = { namespace = ".*" }, xray = true })
 hl.layer_rule({ match = { namespace = "quickshell:.*" }, blur_popups = true })

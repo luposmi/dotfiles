@@ -1,8 +1,9 @@
 #!/bin/sh
 set -eu
 colors_file={{ .chezmoi.homeDir | quote }}/.local/state/quickshell/user/generated/colors.json
-if command -v matugen >/dev/null 2>&1 && [ ! -f "$colors_file" ]; then
-    mkdir -p "$(dirname "$colors_file")" "$(dirname "$colors_file")/wallpaper"
+hyprfm_theme={{ .chezmoi.homeDir | quote }}/.config/hyprfm/themes/matugen.toml
+if command -v matugen >/dev/null 2>&1 && { [ ! -f "$colors_file" ] || [ ! -f "$hyprfm_theme" ]; }; then
+    mkdir -p "$(dirname "$colors_file")" "$(dirname "$colors_file")/wallpaper" "$(dirname "$hyprfm_theme")"
 {{- if eq .chezmoi.hostname "bogo-laptop" }}
     matugen color hex --mode dark --type scheme-fidelity "#f37605"
 {{- else }}
