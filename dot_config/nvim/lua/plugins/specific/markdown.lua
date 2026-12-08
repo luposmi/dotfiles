@@ -122,6 +122,85 @@ local function insert_screenshot_link()
     vim.api.nvim_set_current_line(image_link)
 end
 
+local function relative_path(from_dir, target_path)
+    local from_parts = vim.split(vim.fs.normalize(from_dir), "/", { trimempty = true })
+    local target_parts = vim.split(vim.fs.normalize(target_path), "/", { trimempty = true })
+
+    local i = 1
+    while i <= #from_parts and i <= #target_parts and from_parts[i] == target_parts[i] do
+        i = i + 1
+    end
+
+    local result = {}
+    for _ = i, #from_parts do
+        table.insert(result, "..")
+    end
+    for j = i, #target_parts do
+        table.insert(result, target_parts[j])
+    end
+
+    return table.concat(result, "/")
+end
+
+local function insert_file_link()
+    local builtin = require("telescope.builtin")
+    local actions = require("telescope.actions")
+    local action_state = require("telescope.actions.state")
+    local from_entry = require("telescope.from_entry")
+
+    local win = vim.api.nvim_get_current_win()
+    local cwd = vim.fn.getcwd()
+    local buf_dir = vim.fn.expand("%:p:h")
+
+    builtin.find_files({
+        prompt_title = "Insert Markdown Link",
+        attach_mappings = function(prompt_bufnr)
+            actions.select_default:replace(function()
+                local selection = action_state.get_selected_entry()
+                actions.close(prompt_bufnr)
+                if not selection then
+                    return
+                end
+
+                local entry_path = from_entry.path(selection, false, false)
+                if not entry_path or entry_path == "" then
+                    return
+                end
+
+                local full_path = vim.fn.fnamemodify(entry_path, ":p")
+                local link_path = vim.fs.relpath(cwd, full_path)
+                if not link_path then
+                    link_path = relative_path(buf_dir, full_path)
+                end
+
+                if link_path:find("%s") then
+                    link_path = "<" .. link_path .. ">"
+                end
+
+                local label = vim.fn.fnamemodify(full_path, ":t:r")
+
+                local link = string.format("[%s](%s)", label, link_path)
+                if vim.api.nvim_win_is_valid(win) then
+                    vim.api.nvim_set_current_win(win)
+                end
+                vim.api.nvim_put({ link }, "c", true, true)
+            end)
+            return true
+        end,
+    })
+end
+
+vim.api.nvim_create_autocmd("FileType", {
+    group = vim.api.nvim_create_augroup("MarkdownTelescopeLinks", { clear = true }),
+    pattern = "markdown",
+    callback = function(args)
+        vim.keymap.set("n", "<leader>ol", insert_file_link, {
+            buffer = args.buf,
+            desc = "insert markdown file link",
+        })
+    end,
+})
+
 local obsidian = {
     "epwalsh/obsidian.nvim",
     version = "*", -- recommended, use latest release instead of latest commit
