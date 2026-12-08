@@ -373,10 +373,84 @@ hl.bind(
     { description = "System: Power / session menu" }
 )
 
+local hyprfm_toggle_addr = nil
+
+local function is_hyprfm_window(win)
+    local cls = win and win.class or ""
+    return cls == "hyprfm" or cls == "io.github.soyeb_jim285.HyprFM"
+end
+
+local function toggle_hyprfm()
+    local active_ws = hl.get_active_workspace()
+    if not active_ws then
+        hl.exec_cmd("flatpak run io.github.soyeb_jim285.HyprFM")
+        return
+    end
+
+    local on_active = {}
+    local in_stash = {}
+    local elsewhere = {}
+
+    for _, win in ipairs(hl.get_windows() or {}) do
+        if is_hyprfm_window(win) then
+            local ws = win.workspace
+            if ws and ws.id == active_ws.id then
+                table.insert(on_active, win)
+            elseif ws and ws.name == "special:hyprfm" then
+                table.insert(in_stash, win)
+            else
+                table.insert(elsewhere, win)
+            end
+        end
+    end
+
+    local function pick(list)
+        if #list == 0 then return nil end
+        for _, win in ipairs(list) do
+            if hyprfm_toggle_addr and win.address == hyprfm_toggle_addr then
+                return win
+            end
+        end
+        return list[1]
+    end
+
+    local active_win = pick(on_active)
+    if active_win then
+        hyprfm_toggle_addr = active_win.address
+        hl.dispatch(hl.dsp.window.move({
+            window = active_win,
+            workspace = "special:hyprfm",
+            follow = false,
+        }))
+        return
+    end
+
+    local target = pick(in_stash) or pick(elsewhere)
+    if target then
+        hyprfm_toggle_addr = target.address
+        hl.dispatch(hl.dsp.window.move({
+            window = target,
+            workspace = active_ws.id,
+            follow = false,
+        }))
+        hl.dispatch(hl.dsp.focus({ window = target }))
+        return
+    end
+
+    hyprfm_toggle_addr = nil
+    hl.exec_cmd("flatpak run io.github.soyeb_jim285.HyprFM")
+end
+
 hl.bind(
     mainMod .. " + E",
+    toggle_hyprfm,
+    { description = "Apps: Toggle file manager (HyprFM)" }
+)
+
+hl.bind(
+    mainMod .. " + SHIFT + E",
     hl.dsp.exec_cmd("flatpak run io.github.soyeb_jim285.HyprFM"),
-    { description = "Apps: File manager (HyprFM)" }
+    { description = "Apps: New file manager instance (HyprFM)" }
 )
 
 hl.bind(
