@@ -4,12 +4,5 @@ colors_file={{ .chezmoi.homeDir | quote }}/.local/state/quickshell/user/generate
 hyprfm_theme={{ .chezmoi.homeDir | quote }}/.config/hyprfm/themes/matugen.toml
 if command -v matugen >/dev/null 2>&1 && { [ ! -f "$colors_file" ] || [ ! -f "$hyprfm_theme" ]; }; then
     mkdir -p "$(dirname "$colors_file")" "$(dirname "$colors_file")/wallpaper" "$(dirname "$hyprfm_theme")"
-{{- if eq .chezmoi.hostname "bogo-laptop" }}
-    matugen color hex --mode dark --type scheme-fidelity "#f37605"
-{{- else }}
-    wallpaper={{ .chezmoi.homeDir | quote }}/.config/assets/wallpaper.jpg
-    if [ -f "$wallpaper" ]; then
-        matugen image --mode dark --type scheme-fidelity --source-color-index 0 "$wallpaper"
-    fi
-{{- end }}
+    matugen color hex --mode dark --type scheme-fidelity "#4d6b2f"
 fi

@@ -2,17 +2,13 @@
   "appearance": {
     "fakeScreenRounding": 0,
     "palette": {
-{{- if eq .chezmoi.hostname "bogo-laptop" }}
-      "accentColor": "#f37605",
-{{- else }}
-      "accentColor": "",
-{{- end }}
+      "accentColor": "#4d6b2f",
       "type": "scheme-fidelity"
     },
     "transparency": {
       "automatic": false,
-      "backgroundTransparency": 0.2,
-      "contentTransparency": 0.3,
+      "backgroundTransparency": 0.08,
+      "contentTransparency": 0.85,
       "enable": true
     },
     "wallpaperTheming": {
@@ -22,11 +18,7 @@
     }
   },
   "background": {
-{{- if eq .chezmoi.hostname "bogo-laptop" }}
-    "wallpaperPath": "{{ .chezmoi.homeDir }}/.config/assets/tkda3ntcfrh71.png",
-{{- else }}
     "wallpaperPath": "{{ .chezmoi.homeDir }}/.config/assets/wallpaper.jpg",
-{{- end }}
     "widgets": {
       "clock": {
         "enable": false
