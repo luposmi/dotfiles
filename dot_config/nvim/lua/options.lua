@@ -12,6 +12,15 @@ vim.opt.smartindent = true    -- advanced auto indent
 
 -- Undo history
 vim.opt.swapfile = false      -- Use a swapfile for the buffer.
+vim.api.nvim_create_autocmd("BufReadPre", {
+    pattern = vim.fn.expand("~/Documents/") .. "*.md",
+    callback = function()
+        vim.opt_local.swapfile = true
+    end,
+})
+vim.opt.updatetime = 1000
+vim.opt.updatecount = 50
+
 vim.opt.backup = false
 vim.opt.undodir =
     os.getenv("HOME") .. "/.vim/undodir"
