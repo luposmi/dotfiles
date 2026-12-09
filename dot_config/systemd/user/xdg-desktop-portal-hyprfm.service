@@ -1,0 +1,10 @@
+[Unit]
+Description=HyprFM file chooser portal (Flatpak)
+PartOf=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.impl.portal.desktop.hyprfm
+ExecStart=/usr/bin/flatpak run --own-name=org.freedesktop.impl.portal.desktop.hyprfm --command=xdg-desktop-portal-hyprfm io.github.soyeb_jim285.HyprFM
+Restart=on-failure
+Slice=session.slice
