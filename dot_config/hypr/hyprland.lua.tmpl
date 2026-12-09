@@ -334,6 +334,12 @@ hl.bind(
     { description = "Apps: Bluetooth devices" }
 )
 
+hl.bind(
+    mainMod .. " + K",
+    hl.dsp.global("quickshell:calendarWeekToggle"),
+    { description = "Apps: Calendar week view" }
+)
+
 -- Application launcher (Centered Quickshell popup)
 hl.bind(
     mainMod .. " + D",
@@ -588,7 +594,7 @@ hl.layer_rule({ match = { namespace = "quickshell:screenshot" }, no_anim = true 
 hl.layer_rule({ match = { namespace = "quickshell:session" }, blur = true })
 hl.layer_rule({ match = { namespace = "quickshell:session" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "quickshell:session" }, ignore_alpha = 0 })
-hl.layer_rule({ match = { namespace = "quickshell:sidebarRight" }, animation = "slide right", xray = false })
+hl.layer_rule({ match = { namespace = "quickshell:sidebarRight" }, no_anim = true, xray = false })
 hl.layer_rule({ match = { namespace = "quickshell:sidebarRightInstant" }, no_anim = true, xray = false })
 hl.layer_rule({ match = { namespace = "quickshell:sidebarLeft" }, animation = "slide left", xray = false })
 
