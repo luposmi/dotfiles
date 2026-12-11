@@ -1,0 +1,14 @@
+{{- $colors := dict -}}
+{{- $path := joinPath .chezmoi.homeDir ".local/state/quickshell/user/generated/colors.json" -}}
+{{- if stat $path -}}
+{{- $colors = (output "cat" $path | fromJson | default dict) -}}
+{{- end -}}
+# Initial colors from the system palette. Matugen updates this file.
+$lockBackground = rgb({{ get $colors "background" | default "#12140f" | trimPrefix "#" }})
+$lockSurface = rgba({{ get $colors "surface_container_low" | default "#1a1c17" | trimPrefix "#" }}e6)
+$lockRing = rgb({{ get $colors "secondary" | default "#bdcca9" | trimPrefix "#" }})
+$lockText = rgb({{ get $colors "on_surface" | default "#e3e3db" | trimPrefix "#" }})
+$lockDate = rgb({{ get $colors "on_surface_variant" | default "#c4c8b9" | trimPrefix "#" }})
+$lockCheck = rgb({{ get $colors "primary" | default "#afd18a" | trimPrefix "#" }})
+$lockCaps = rgb({{ get $colors "outline" | default "#8e9285" | trimPrefix "#" }})
+$lockError = rgb({{ get $colors "error" | default "#ffb4ab" | trimPrefix "#" }})

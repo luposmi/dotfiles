@@ -1,0 +1,61 @@
+source = {{ .chezmoi.homeDir }}/.config/hypr/hyprlock-colors.conf
+
+general {
+    ignore_empty_input = true
+}
+
+animations {
+    animation = fadeIn, 0, 1, linear
+    animation = fadeOut, 0, 1, linear
+}
+
+background {
+    path = {{ .chezmoi.homeDir }}/.config/assets/wallpaper.jpg
+    color = $lockBackground
+    blur_passes = 0
+    brightness = 0.78
+    vibrancy = 0
+}
+
+label {
+    text = $TIME
+    color = $lockText
+    font_family = Nimbus Mono PS
+    font_size = 27
+    position = 0, 10
+    halign = center
+    valign = center
+    zindex = 1
+}
+
+label {
+    text = cmd[update:60000] date '+%a, %d/%m/%Y'
+    color = $lockDate
+    font_family = Nimbus Mono PS
+    font_size = 13
+    position = 0, -23
+    halign = center
+    valign = center
+    zindex = 1
+}
+
+# The clock ring doubles as the password state indicator.
+input-field {
+    size = 210, 210
+    outline_thickness = 6
+    rounding = -1
+    inner_color = $lockSurface
+    outer_color = $lockRing
+    hide_input = true
+    # Neutral gray stays visually constant when Hyprlock rotates its hue.
+    hide_input_base_color = rgb(606060)
+    fade_on_empty = false
+    placeholder_text =
+    check_color = $lockCheck
+    check_text =
+    fail_color = $lockError
+    fail_text =
+    capslock_color = $lockCaps
+    halign = center
+    valign = center
+}
