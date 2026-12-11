@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+
+import argparse
+import configparser
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+from urllib.parse import quote
+
+
+CONFIG = Path.home() / ".config/PFERD/ilias-sync.cfg"
+PFERD = Path.home() / "repos/pferd/bin/pferd"
+
+
+def markdown_text(text):
+    return re.sub(r"([\\`*_\[\]<>&#])", r"\\\1", " ".join(text.splitlines()))
+
+
+def directory_links(directory, link_root, depth=0):
+    entries = sorted(directory.iterdir(), key=lambda entry: (entry.name.casefold(), entry.name))
+    lines = []
+    for path in entries:
+        if path.suffix.lower() == ".pdf" and path.is_file():
+            relative = path.relative_to(link_root).as_posix()
+            lines.append(f"- [{markdown_text(path.name)}]({quote(relative)})")
+    if lines:
+        lines.append("")
+
+    for path in entries:
+        if path.is_dir() and not path.is_symlink():
+            lines.extend(directory_links(path, link_root, depth + 1))
+
+    if lines and depth:
+        heading = "#" * min(depth, 6)
+        return [f"{heading} {markdown_text(directory.name)}", "", *lines]
+    return lines
+
+
+def index_pdfs(directory):
+    front_matter = ["---", "id: ilias", "aliases: []", "tags: []", "---", ""]
+    lines = directory_links(directory, directory.parent)
+    content = "\n".join(front_matter + (lines or ["No PDFs found."])).rstrip() + "\n"
+
+    index = directory.with_name(f"{directory.name}.md")
+    if index.exists() and index.read_text(encoding="utf-8") == content:
+        return
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=index.parent, delete=False) as handle:
+        temp_path = Path(handle.name)
+        try:
+            handle.write(content)
+            handle.close()
+            temp_path.replace(index)
+        finally:
+            temp_path.unlink(missing_ok=True)
+    print(f"Updated {index}")
+
+
+def update_indexes(config_path, working_dir=None):
+    config = configparser.ConfigParser(interpolation=None)
+    with config_path.open(encoding="utf-8") as handle:
+        config.read_file(handle)
+    base = Path(working_dir or config.defaults().get("working_dir", ".")).expanduser()
+    for section in config.sections():
+        if section.startswith("crawl:"):
+            output = Path(config[section].get("output_dir", section.removeprefix("crawl:"))).expanduser()
+            directory = base / output
+            if directory.is_dir():
+                index_pdfs(directory)
+
+
+def main(args):
+    # PFERD saves ILIAS session cookies alongside the downloaded files.
+    os.umask(0o077)
+    result = subprocess.run([PFERD, "--config", CONFIG, *args], check=False)
+    if result.returncode:
+        return result.returncode
+
+    # These options inspect configuration without syncing course files.
+    inspection_flags = {"-h", "--help", "-V", "--version", "--dump-config", "--dump-config-to", "--debug-transforms"}
+    if any(arg.partition("=")[0] in inspection_flags for arg in args):
+        return 0
+
+    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    parser.add_argument("-c", "--config", type=Path, default=CONFIG)
+    parser.add_argument("--working-dir")
+    options, _ = parser.parse_known_args(args)
+    update_indexes(options.config.expanduser(), options.working_dir)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except KeyboardInterrupt:
+        sys.exit(130)
+    except (OSError, configparser.Error) as exc:
+        sys.exit(f"ilias_sync: {exc}")
