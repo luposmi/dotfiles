@@ -583,9 +583,8 @@ hl.layer_rule({ match = { namespace = "quickshell:mediaControls" }, xray = false
 hl.layer_rule({ match = { namespace = "quickshell:reloadPopup" }, animation = "slide" })
 hl.layer_rule({ match = { namespace = "quickshell:regionSelector" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "quickshell:screenshot" }, no_anim = true })
-hl.layer_rule({ match = { namespace = "quickshell:session" }, blur = true })
-hl.layer_rule({ match = { namespace = "quickshell:session" }, no_anim = true })
-hl.layer_rule({ match = { namespace = "quickshell:session" }, ignore_alpha = 0 })
+hl.layer_rule({ match = { namespace = "^quickshell:session$" }, blur = true, xray = false, no_anim = true, ignore_alpha = 0, order = 1 })
+hl.layer_rule({ match = { namespace = "^quickshell:sessionControls$" }, blur = false, no_anim = true })
 hl.layer_rule({ match = { namespace = "quickshell:sidebarRight" }, no_anim = true, xray = false })
 hl.layer_rule({ match = { namespace = "quickshell:sidebarRightInstant" }, no_anim = true, xray = false })
 
