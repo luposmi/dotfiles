@@ -1,5 +1,5 @@
 [".config/quickshell/ii"]
     type = "archive"
-    url = "https://github.com/luposmi/bogoShell/archive/663a7a64822acedfad6c58e9857b28cc87bd3962.tar.gz"
+    url = "https://github.com/luposmi/bogoShell/archive/08df77a80bb63b317e6d00fe08f78978f50fdf3b.tar.gz"
     exact = true
     stripComponents = 1
