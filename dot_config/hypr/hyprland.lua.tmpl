@@ -14,6 +14,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("hyprpaper")
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
     hl.exec_cmd("qs -c ii")
+    hl.exec_cmd((os.getenv("HOME") or "") .. "/.config/hypr/plugins/scroll-limiter/load.py")
     hl.exec_cmd("wl-paste --type text --watch bash -c 'cliphist store && qs -c ii ipc call cliphistService update'")
     hl.exec_cmd("wl-paste --type image --watch bash -c 'cliphist store && qs -c ii ipc call cliphistService update'")
     hl.exec_cmd("/home/main/bin/awatcher")
@@ -107,6 +108,32 @@ hl.monitor({
 })
 
 
+-- Trial scrolling layout on workspaces 1-3; the default remains dwindle.
+for i = 1, 3 do
+    hl.workspace_rule({
+        workspace = tostring(i),
+        layout = "scrolling",
+        gaps_in = 4,
+        -- Scrolling adds the inner gap at the horizontal edges too.
+        gaps_out = { top = 6, right = 2, bottom = 6, left = 2 },
+    })
+end
+
+-- A lone tiled window fills the usable area; floating windows do not count.
+hl.workspace_rule({
+    workspace = "r[1-3]w[t1]",
+    gaps_in = 0,
+    gaps_out = 0,
+})
+
+-- Maximized windows fill the usable area, as on the dwindle workspaces.
+hl.workspace_rule({
+    workspace = "r[1-3]f[1]",
+    gaps_in = 0,
+    gaps_out = 0,
+})
+
+
 --------------------
 -- ENVIRONMENT
 --------------------
@@ -156,6 +183,14 @@ hl.config({
         },
 
         layout = "dwindle",
+    },
+
+    scrolling = {
+        column_width = 0.5,
+        explicit_column_widths = "0.333, 0.5, 0.667, 1.0",
+        focus_fit_method = 1,
+        wrap_focus = false,
+        wrap_swapcol = false,
     },
 
     decoration = {
@@ -212,26 +247,61 @@ hl.config({
 -- ANIMATIONS
 --------------------
 
+-- Window animation timings are shared between layouts.
+-- A monotonic ease-out keeps scrolling and column changes responsive.
+hl.curve("windowEaseOut", {
+    type = "bezier",
+    points = { { 0.22, 1 }, { 0.36, 1 } },
+})
+
 hl.animation({
     leaf = "windows",
     enabled = false,
 })
 
 hl.animation({
-    leaf = "windowsOut",
-    enabled = false,
+    leaf = "windowsMove",
+    enabled = true,
+    speed = 1.8,
+    bezier = "windowEaseOut",
 })
 
 hl.animation({
     leaf = "windowsIn",
-    enabled = false,
+    enabled = true,
+    speed = 1.4,
+    bezier = "windowEaseOut",
+    style = "popin 98%",
+})
+
+-- Keep closing windows at their full size while they fade out.
+hl.animation({
+    leaf = "windowsOut",
+    enabled = true,
+    speed = 1,
+    bezier = "windowEaseOut",
+    style = "popin 100%",
+})
+
+hl.animation({
+    leaf = "fadeIn",
+    enabled = true,
+    speed = 1.4,
+    bezier = "windowEaseOut",
+})
+
+hl.animation({
+    leaf = "fadeOut",
+    enabled = true,
+    speed = 1,
+    bezier = "windowEaseOut",
 })
 
 hl.animation({
     leaf = "border",
     enabled = true,
-    speed = 3,
-    bezier = "default",
+    speed = 1.2,
+    bezier = "windowEaseOut",
 })
 
 hl.animation({
@@ -248,9 +318,13 @@ hl.animation({
     bezier = "default",
 })
 
+-- Vertical movement matches the three-finger workspace gesture.
 hl.animation({
     leaf = "workspaces",
-    enabled = false,
+    enabled = true,
+    speed = 2,
+    bezier = "default",
+    style = "slidevert",
 })
 
 -- Layer animation curves & rules (ported from end-4/dots-hyprland)
@@ -303,14 +377,19 @@ hl.animation({
 -- GESTURES
 --------------------
 
--- workspace_swipe itself was removed from the config options.
--- The current gesture API explicitly defines the gesture.
---
--- This corresponds to the old default 3-finger workspace swipe.
+-- Three-finger vertical swipes change workspaces.
+hl.gesture({
+    fingers = 3,
+    direction = "vertical",
+    action = "workspace",
+})
+
+-- Three-finger horizontal swipes move the scrolling layout's window strip.
 hl.gesture({
     fingers = 3,
     direction = "horizontal",
-    action = "workspace",
+    action = "scroll_move",
+    scale = -2,
 })
 
 
@@ -531,6 +610,28 @@ hl.window_rule({
     rounding = 0,
 })
 
+-- Match the left bar's 23px circular screen corners.
+hl.window_rule({
+    name = "rounded-scrolling",
+    match = {
+        float = false,
+        workspace = "r[1-3]",
+    },
+    rounding = 23,
+    rounding_power = 2,
+})
+
+-- The bar supplies the left corners for a lone tiled window.
+-- Keep the window itself square so the right screen edge has no cutouts.
+hl.window_rule({
+    name = "square-single-scrolling",
+    match = {
+        float = false,
+        workspace = "r[1-3]w[t1]",
+    },
+    rounding = 0,
+})
+
 hl.window_rule({
     name = "noborder-fullscreen",
 
@@ -593,16 +694,33 @@ hl.layer_rule({ match = { namespace = "quickshell:sidebarRightInstant" }, no_ani
 -- WINDOW FOCUS / MOVEMENT
 --------------------
 
+-- Use the visible workspace, including a special workspace if one is open.
+local function is_scrolling_workspace()
+    local workspace = hl.get_active_special_workspace() or hl.get_active_workspace()
+    return workspace and workspace.tiled_layout == "scrolling"
+end
+
+-- Scrolling's focus dispatcher can navigate away from fullscreen columns.
+local function focus_horizontal(dir)
+    return function()
+        if is_scrolling_workspace() then
+            hl.dispatch(hl.dsp.layout("focus " .. dir))
+        else
+            hl.dispatch(hl.dsp.focus({ direction = dir }))
+        end
+    end
+end
+
 -- Move focus
 hl.bind(
     mainMod .. " + left",
-    hl.dsp.focus({ direction = "l" }),
+    focus_horizontal("l"),
     { description = "Windows: Focus left" }
 )
 
 hl.bind(
     mainMod .. " + right",
-    hl.dsp.focus({ direction = "r" }),
+    focus_horizontal("r"),
     { description = "Windows: Focus right" }
 )
 
@@ -649,6 +767,56 @@ hl.bind(
     mainMod .. " + SHIFT + down",
     move_window_and_refresh("d"),
     { description = "Windows: Move window down" }
+)
+
+
+--------------------
+-- SCROLLING CONTROLS
+--------------------
+
+-- Extra layout controls only act on scrolling workspaces.
+local function scrolling_action(message)
+    return function()
+        if is_scrolling_workspace() then
+            hl.dispatch(hl.dsp.layout(message))
+        end
+    end
+end
+
+hl.bind(
+    mainMod .. " + bracketleft",
+    scrolling_action("colresize -conf"),
+    { description = "Scrolling: Previous column width (1/3, 1/2, 2/3, full)" }
+)
+
+hl.bind(
+    mainMod .. " + bracketright",
+    scrolling_action("colresize +conf"),
+    { description = "Scrolling: Next column width (1/3, 1/2, 2/3, full)" }
+)
+
+hl.bind(
+    mainMod .. " + CTRL + left",
+    scrolling_action("swapcol l"),
+    { description = "Scrolling: Move column left" }
+)
+
+hl.bind(
+    mainMod .. " + CTRL + right",
+    scrolling_action("swapcol r"),
+    { description = "Scrolling: Move column right" }
+)
+
+hl.bind(
+    mainMod .. " + CTRL + down",
+    scrolling_action("consume"),
+    { description = "Scrolling: Stack window in previous column" }
+)
+
+hl.bind(
+    mainMod .. " + CTRL + up",
+    scrolling_action("expel"),
+    { description = "Scrolling: Move window to its own column" }
 )
 
 
