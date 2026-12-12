@@ -19,3 +19,21 @@ transparency_level = 1.0
 [bookmarks]
 paths = ["~/Documents", "~/Music", "~/Books", "~/repos"]
 names = { "~/repos" = "Repos" }
+
+[shortcuts]
+parent = "Shift+H"
+open = "Shift+L"
+search = "Ctrl+F"
+copy = "Ctrl+Y"
+cut = "Ctrl+X"
+paste = "Ctrl+P"
+rename = "Ctrl+R"
+new_file = "Ctrl+N"
+new_folder = "Ctrl+Shift+N"
+undo = "Ctrl+U"
+next_tab = "Ctrl+G, Ctrl+T"
+previous_tab = "Ctrl+G, Ctrl+Shift+T"
+focus_left_pane = "Ctrl+Shift+H"
+focus_down_pane = "Ctrl+Shift+J"
+focus_up_pane = "Ctrl+Shift+K"
+focus_right_pane = "Ctrl+Shift+L"
