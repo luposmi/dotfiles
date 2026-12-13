@@ -1224,15 +1224,21 @@ hl.bind(
 )
 
 hl.bind(
-    mainMod .. " + I",
-    hl.dsp.exec_cmd("bash -c 'dir=\"$(xdg-user-dir PICTURES)/Screenshots\"; mkdir -p \"$dir\"; grim -o \"$(hyprctl activeworkspace -j | jq -r .monitor)\" - | tee >(wl-copy --type image/png) > \"$dir/Screenshot_$(date +%Y-%m-%d_%H.%M.%S).png\"'"),
-    { locked = true, description = "Screenshots: Screen screenshot" }
+    mainMod .. " + SHIFT + O",
+    hl.dsp.exec_cmd("qs -c ii ipc call screenshot window"),
+    { description = "Screenshots: Window screenshot" }
 )
 
 hl.bind(
-    mainMod .. " + U",
-    hl.dsp.exec_cmd("bash -c 'dir=\"$(xdg-user-dir PICTURES)/Screenshots\"; mkdir -p \"$dir\"; grim - | tee >(wl-copy --type image/png) > \"$dir/Screenshot_$(date +%Y-%m-%d_%H.%M.%S).png\"'"),
-    { locked = true, description = "Screenshots: All screens screenshot" }
+    mainMod .. " + CTRL + O",
+    hl.dsp.exec_cmd("qs -c ii ipc call screenshot screen"),
+    { description = "Screenshots: Screen screenshot" }
+)
+
+hl.bind(
+    mainMod .. " + CTRL + SHIFT + O",
+    hl.dsp.exec_cmd("qs -c ii ipc call screenshot all"),
+    { description = "Screenshots: All screens screenshot" }
 )
 
 
