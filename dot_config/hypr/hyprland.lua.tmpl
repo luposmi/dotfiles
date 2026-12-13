@@ -185,6 +185,31 @@ hl.config({
         layout = "dwindle",
     },
 
+    group = {
+        col = {
+            border_active = active_border_col,
+            border_inactive = inactive_border_col,
+            border_locked_active = active_border_col,
+            border_locked_inactive = inactive_border_col,
+        },
+        groupbar = {
+            font_size = 11,
+            height = 18,
+            gradients = true,
+            rounding = 8,
+            gradient_rounding = 8,
+            indicator_height = 0,
+            col = {
+                active = read_theme_color("secondary_container", "rgba(3e4b30ff)"),
+                inactive = read_theme_color("surface_container_high", "rgba(292b25ff)"),
+                locked_active = read_theme_color("secondary_container", "rgba(3e4b30ff)"),
+                locked_inactive = read_theme_color("surface_container_high", "rgba(292b25ff)"),
+            },
+            text_color = read_theme_color("on_secondary_container", "rgba(d6e5c2ff)"),
+            text_color_inactive = read_theme_color("on_surface_variant", "rgba(c4c8b9ff)"),
+        },
+    },
+
     scrolling = {
         column_width = 0.5,
         explicit_column_widths = "0.333, 0.5, 0.667, 1.0",
@@ -663,11 +688,6 @@ hl.bind(
     { description = "Windows: Toggle floating" }
 )
 
-hl.bind(
-    mainMod .. " + R",
-    hl.dsp.exec_cmd("wofi --show run"),
-    { description = "Apps: Run command (Wofi)" }
-)
 
 
 -- Scrolling workspaces share a fullscreen mode; other layouts use native fullscreen.
@@ -846,18 +866,68 @@ bind_direction_keys(
     { description = "Windows: Focus right" }
 )
 
+local function window_axis(value, index)
+    return value[index] or (index == 1 and value.x or value.y)
+end
+
+-- Whether a window of the same workspace lies above ("u") or below ("d") and overlaps
+-- horizontally. Without one, up/down does nothing instead of jumping sideways.
+local function has_vertical_neighbour(window, dir)
+    local left, top = window_axis(window.at, 1), window_axis(window.at, 2)
+    local right, bottom = left + window_axis(window.size, 1), top + window_axis(window.size, 2)
+    for _, other in ipairs(hl.get_workspace_windows(window.workspace)) do
+        local same_group = window.group and other.group and other.group == window.group
+        if other.address ~= window.address and other.mapped and not other.hidden and not same_group then
+            local oleft, otop = window_axis(other.at, 1), window_axis(other.at, 2)
+            local oright, obottom = oleft + window_axis(other.size, 1), otop + window_axis(other.size, 2)
+            local overlaps = math.min(right, oright) - math.max(left, oleft) > 1
+            if overlaps and ((dir == "u" and obottom <= top + 1) or (dir == "d" and otop >= bottom - 1)) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+-- In tabs, up/down step through them first: a tab group stands in for a stacked column.
+local function focus_vertical(dir)
+    return function()
+        local window = hl.get_active_window()
+        if not window then return end
+        local group = window.group
+        if group and group.size > 1 then
+            if dir == "d" and group.current_index < group.size then
+                hl.dispatch(hl.dsp.group.next())
+                return
+            elseif dir == "u" and group.current_index > 1 then
+                hl.dispatch(hl.dsp.group.prev())
+                return
+            end
+        end
+        if has_vertical_neighbour(window, dir) then
+            hl.dispatch(hl.dsp.focus({ direction = dir }))
+        end
+    end
+end
+
+-- Global for testing with `hyprctl repl 'return bogoShellHasVerticalNeighbour("d")'`
+function bogoShellHasVerticalNeighbour(dir)
+    local window = hl.get_active_window()
+    return window ~= nil and has_vertical_neighbour(window, dir)
+end
+
 bind_direction_keys(
     mainMod,
     "up",
-    hl.dsp.focus({ direction = "u" }),
-    { description = "Windows: Focus up" }
+    focus_vertical("u"),
+    { description = "Windows: Focus up (previous tab)" }
 )
 
 bind_direction_keys(
     mainMod,
     "down",
-    hl.dsp.focus({ direction = "d" }),
-    { description = "Windows: Focus down" }
+    focus_vertical("d"),
+    { description = "Windows: Focus down (next tab)" }
 )
 
 
@@ -949,11 +1019,37 @@ bind_direction_keys(
     { description = "Scrolling: Move column right" }
 )
 
+-- "consume" pulls the column on the right into the focused one. The last column has none,
+-- so there it pushes the focused window down into the column on its left instead.
+local function stack_into_column()
+    if not is_scrolling_workspace() then return end
+    local window = hl.get_active_window()
+    if not window or window.floating then return end
+    local right = window_axis(window.at, 1) + window_axis(window.size, 1)
+    local has_right, has_left = false, false
+    for _, other in ipairs(hl.get_workspace_windows(window.workspace)) do
+        if other.mapped and not other.floating and other.address ~= window.address then
+            if window_axis(other.at, 1) >= right - 1 then has_right = true end
+            if window_axis(other.at, 1) + window_axis(other.size, 1) <= window_axis(window.at, 1) + 1 then has_left = true end
+        end
+    end
+    if has_right or not has_left then
+        hl.dispatch(hl.dsp.layout("consume"))
+        return
+    end
+    hl.dispatch(hl.dsp.layout("focus l"))
+    hl.dispatch(hl.dsp.layout("consume"))
+    hl.dispatch(hl.dsp.focus({ window = "address:" .. window.address }))
+end
+
+-- Global for testing with `hyprctl repl 'bogoShellStackIntoColumn()'`
+bogoShellStackIntoColumn = stack_into_column
+
 bind_direction_keys(
     mainMod .. " + CTRL",
     "down",
-    scrolling_action("consume"),
-    { description = "Scrolling: Stack window in previous column" }
+    stack_into_column,
+    { description = "Scrolling: Stack window into neighbouring column" }
 )
 
 bind_direction_keys(
@@ -961,6 +1057,82 @@ bind_direction_keys(
     "up",
     scrolling_action("expel"),
     { description = "Scrolling: Move window to its own column" }
+)
+
+
+--------------------
+-- TABS
+--------------------
+
+-- Super+R turns the focused window's column (the windows stacked above each other) into one
+-- tab group, and a tab group back into a stacked column. Scrolling workspaces have real
+-- columns; other layouts use the tiled windows that share the focused window's horizontal span.
+-- A window without vertical neighbours becomes a one-tab group that new windows join.
+local function axis(value, index)
+    return value[index] or (index == 1 and value.x or value.y)
+end
+
+local function by_address(window)
+    return { window = "address:" .. window.address }
+end
+
+local function column_windows(window)
+    if window.floating then return { window } end
+    local x, width = axis(window.at, 1), axis(window.size, 1)
+    local members = {}
+    for _, other in ipairs(hl.get_workspace_windows(window.workspace)) do
+        if other.mapped and not other.floating and not other.group
+            and math.abs(axis(other.at, 1) - x) <= 2 and math.abs(axis(other.size, 1) - width) <= 2 then
+            members[#members + 1] = other
+        end
+    end
+    table.sort(members, function(a, b) return axis(a.at, 2) < axis(b.at, 2) end)
+    if #members == 0 then members = { window } end
+    return members
+end
+
+local function make_tabs(window)
+    local members = column_windows(window)
+    hl.dispatch(hl.dsp.group.toggle(by_address(members[1])))
+    local group = members[1].group
+    if not group then return end
+    for i = 2, #members do group:add(members[i]) end
+    hl.dispatch(hl.dsp.focus(by_address(window)))
+end
+
+local function stack_tabs(window)
+    local group = window.group
+    local members = {}
+    for _, member in ipairs(group.members) do members[#members + 1] = member end
+    local first = members[1]
+    if is_scrolling_workspace() and #members > 1 then
+        -- Removed tabs land right of the group, so remove from the last one backwards,
+        -- then pull them into the first window's column ("consume" takes the next column).
+        hl.dispatch(hl.dsp.focus(by_address(first)))
+        for i = #members, 2, -1 do
+            group:remove(members[i])
+            hl.dispatch(hl.dsp.focus(by_address(first)))
+        end
+        hl.dispatch(hl.dsp.group.toggle(by_address(first)))
+        hl.dispatch(hl.dsp.focus(by_address(first)))
+        for _ = 2, #members do hl.dispatch(hl.dsp.layout("consume")) end
+    else
+        hl.dispatch(hl.dsp.group.toggle(by_address(first)))
+    end
+    hl.dispatch(hl.dsp.focus(by_address(window)))
+end
+
+-- Global so it can also be run with `hyprctl repl 'bogoShellToggleTabs()'`
+function bogoShellToggleTabs()
+    local window = hl.get_active_window()
+    if not window then return end
+    if window.group then stack_tabs(window) else make_tabs(window) end
+end
+
+hl.bind(
+    mainMod .. " + R",
+    bogoShellToggleTabs,
+    { description = "Windows: Toggle tabs for the column (stacked windows)" }
 )
 
 
