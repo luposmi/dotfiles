@@ -1,0 +1,11 @@
+[".config/quickshell/ii"]
+    type = "archive"
+    url = "https://github.com/luposmi/bogoShell/archive/c2deaaf2a180abe7932f5693a7505cb02cdd1d62.tar.gz"
+    exact = true
+    stripComponents = 1
+
+# Home Assistant launcher icon, taken from the server itself (its URL is age-encrypted)
+[".local/share/icons/hicolor/512x512/apps/home-assistant.png"]
+    type = "file"
+    url = {{ printf "%s/static/icons/favicon-512x512.png" (include ".secrets/homeassistant-url.age" | decrypt | trim) | quote }}
+    refreshPeriod = "720h"

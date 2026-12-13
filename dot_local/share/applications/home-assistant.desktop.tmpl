@@ -1,0 +1,14 @@
+{{- /* The URL is age-encrypted; the window class is Chromium's name for an --app window of that host */ -}}
+{{- $url := include ".secrets/homeassistant-url.age" | decrypt | trim -}}
+{{- $host := $url | replace "https://" "" | replace "http://" "" | splitList "/" | first | splitList ":" | first -}}
+[Desktop Entry]
+Type=Application
+Name=Home Assistant
+GenericName=Smart Home
+Comment=Home Assistant in its own Chromium window
+Exec=chromium --app={{ $url }}
+Icon=home-assistant
+StartupWMClass=chrome-{{ $host }}__-Default
+Categories=Utility;
+Keywords=home;lights;smart;
+Terminal=false
