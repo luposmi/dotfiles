@@ -1134,7 +1134,7 @@ hl.bind(
 
 hl.bind(
     "XF86MonBrightnessUp",
-    hl.dsp.exec_cmd("brightnessctl set 10%+ && qs -c ii ipc call brightness refresh"),
+    hl.dsp.exec_cmd("qs -c ii ipc call brightness adjust 10"),
     {
         locked = true,
         repeating = true,
@@ -1144,7 +1144,7 @@ hl.bind(
 
 hl.bind(
     "XF86MonBrightnessDown",
-    hl.dsp.exec_cmd("brightnessctl set 10%- && qs -c ii ipc call brightness refresh"),
+    hl.dsp.exec_cmd("qs -c ii ipc call brightness adjust -10"),
     {
         locked = true,
         repeating = true,
@@ -1154,7 +1154,7 @@ hl.bind(
 
 hl.bind(
     "SHIFT + XF86MonBrightnessUp",
-    hl.dsp.exec_cmd("brightnessctl set 1%+ && qs -c ii ipc call brightness refresh"),
+    hl.dsp.exec_cmd("qs -c ii ipc call brightness adjust 1"),
     {
         locked = true,
         repeating = true,
@@ -1164,7 +1164,7 @@ hl.bind(
 
 hl.bind(
     "SHIFT + XF86MonBrightnessDown",
-    hl.dsp.exec_cmd("brightnessctl set 1%- && qs -c ii ipc call brightness refresh"),
+    hl.dsp.exec_cmd("qs -c ii ipc call brightness adjust -1"),
     {
         locked = true,
         repeating = true,
@@ -1174,7 +1174,7 @@ hl.bind(
 
 hl.bind(
     mainMod .. " + F6",
-    hl.dsp.exec_cmd("brightnessctl set 10%+ && qs -c ii ipc call brightness refresh"),
+    hl.dsp.exec_cmd("qs -c ii ipc call brightness adjust 10"),
     {
         locked = true,
         repeating = true,
@@ -1184,7 +1184,7 @@ hl.bind(
 
 hl.bind(
     mainMod .. " + F5",
-    hl.dsp.exec_cmd("brightnessctl set 10%- && qs -c ii ipc call brightness refresh"),
+    hl.dsp.exec_cmd("qs -c ii ipc call brightness adjust -10"),
     {
         locked = true,
         repeating = true,
@@ -1194,7 +1194,7 @@ hl.bind(
 
 hl.bind(
     mainMod .. " + SHIFT + F6",
-    hl.dsp.exec_cmd("brightnessctl set 1%+ && qs -c ii ipc call brightness refresh"),
+    hl.dsp.exec_cmd("qs -c ii ipc call brightness adjust 1"),
     {
         locked = true,
         repeating = true,
@@ -1204,7 +1204,7 @@ hl.bind(
 
 hl.bind(
     mainMod .. " + SHIFT + F5",
-    hl.dsp.exec_cmd("brightnessctl set 1%- && qs -c ii ipc call brightness refresh"),
+    hl.dsp.exec_cmd("qs -c ii ipc call brightness adjust -1"),
     {
         locked = true,
         repeating = true,
