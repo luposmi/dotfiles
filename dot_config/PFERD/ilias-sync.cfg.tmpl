@@ -4,7 +4,13 @@ on_conflict = no-delete
 links = plaintext
 
 [auth:kit]
+{{- if eq .chezmoi.hostname "bogo-laptop" }}
+# The password is kept in the keyring (KWallet, service "PFERD"); the first run asks for it once
+type = keyring
+username = {{ include ".secrets/kit-username.age" | decrypt | trim }}
+{{- else }}
 type = simple
+{{- end }}
 
 [crawl:algorithms-ii]
 type = kit-ilias-web

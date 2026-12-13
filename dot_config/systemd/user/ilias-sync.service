@@ -1,0 +1,19 @@
+[Unit]
+Description=Download new ILIAS course files (PFERD)
+# Offline right after a resume: retry a few times, then give up until the next day
+StartLimitIntervalSec=6h
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+# The KIT password comes from the keyring (KWallet). Without a terminal PFERD cannot ask for
+# it, so a missing password fails the run instead of waiting.
+ExecStart=%h/.config/scripts/ilias_sync
+StandardInput=null
+TimeoutStartSec=30min
+Restart=on-failure
+RestartSec=30min
+# Exit code 2: no password stored, retrying cannot help
+RestartPreventExitStatus=2
+Nice=10
+UMask=0077

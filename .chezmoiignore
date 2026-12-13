@@ -1,0 +1,5 @@
+{{- /* The ILIAS sync timer only runs on the laptop */ -}}
+{{ if ne .chezmoi.hostname "bogo-laptop" }}
+.config/systemd/user/ilias-sync.service
+.config/systemd/user/ilias-sync.timer
+{{ end }}

@@ -1,0 +1,11 @@
+[Unit]
+Description=Download new ILIAS course files once a day
+
+[Timer]
+OnCalendar=daily
+# Runs missed while the laptop was off or asleep happen after boot / resume
+Persistent=true
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target

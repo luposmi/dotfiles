@@ -1,0 +1,9 @@
+{{- if eq .chezmoi.hostname "bogo-laptop" -}}
+#!/bin/sh
+# Enables the daily ILIAS sync; reruns when the units change:
+# service {{ include "dot_config/systemd/user/ilias-sync.service" | sha256sum }}
+# timer {{ include "dot_config/systemd/user/ilias-sync.timer" | sha256sum }}
+set -eu
+systemctl --user daemon-reload
+systemctl --user enable --now ilias-sync.timer
+{{ end -}}

@@ -13,6 +13,7 @@ from urllib.parse import quote
 
 CONFIG = Path.home() / ".config/PFERD/ilias-sync.cfg"
 PFERD = Path.home() / "repos/pferd/bin/pferd"
+PFERD_PYTHON = PFERD.with_name("python")
 
 
 def markdown_text(text):
@@ -71,9 +72,37 @@ def update_indexes(config_path, working_dir=None):
                 index_pdfs(directory)
 
 
+def missing_keyring_passwords(config_path):
+    """Keyring logins whose password is not stored yet ("service/username")."""
+    config = configparser.ConfigParser(interpolation=None)
+    with config_path.open(encoding="utf-8") as handle:
+        config.read_file(handle)
+    missing = []
+    for section in config.sections():
+        auth = config[section]
+        if section.startswith("auth:") and auth.get("type") == "keyring" and auth.get("username"):
+            service = auth.get("keyring_name", "PFERD")
+            check = subprocess.run(
+                [PFERD_PYTHON, "-c", "import keyring, sys; sys.exit(keyring.get_password(sys.argv[1], sys.argv[2]) is None)",
+                 service, auth["username"]],
+                check=False,
+            )
+            if check.returncode:
+                missing.append(f"{service}/{auth['username']}")
+    return missing
+
+
 def main(args):
     # PFERD saves ILIAS session cookies alongside the downloaded files.
     os.umask(0o077)
+
+    # Without a terminal (the systemd timer) PFERD cannot ask for a password and would hang.
+    if not sys.stdin.isatty():
+        missing = missing_keyring_passwords(CONFIG)
+        if missing:
+            print(f"ilias_sync: no password in the keyring for {', '.join(missing)}; "
+                  "run ilias_sync once in a terminal to store it", file=sys.stderr)
+            return 2
     result = subprocess.run([PFERD, "--config", CONFIG, *args], check=False)
     if result.returncode:
         return result.returncode
