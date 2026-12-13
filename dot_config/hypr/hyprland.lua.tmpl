@@ -544,6 +544,13 @@ hl.bind(
     { description = "Windows: Search current workspace" }
 )
 
+-- Search the windows on all workspaces; selecting one switches to its workspace.
+hl.bind(
+    mainMod .. " + SHIFT + W",
+    hl.dsp.global("quickshell:windowSearchAllToggle"),
+    { description = "Windows: Search all workspaces" }
+)
+
 
 -- General
 hl.bind(
