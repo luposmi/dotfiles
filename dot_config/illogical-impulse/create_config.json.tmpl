@@ -39,6 +39,11 @@
   "screenSnip": {
     "savePath": "{{ .chezmoi.homeDir }}/Pictures/Screenshots"
   },
+  "homeAssistant": {
+    "url": {{ include ".secrets/homeassistant-url.age" | decrypt | trim | toJson }},
+    "lights": ["light.beedrom_lights_template", "light.ikea_bulb_e14_1", "light.0x006ce4a4ff7d32f6"],
+    "brightnessDelays": { "light.beedrom_lights_template": 300 }
+  },
   "sounds": {
     "timerAlarmFile": "{{ .chezmoi.homeDir }}/.local/share/sounds/bogoshell/timer-alarm.oga"
   },
