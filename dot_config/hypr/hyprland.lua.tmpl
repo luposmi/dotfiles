@@ -939,18 +939,32 @@ local function move_window_and_refresh(dir)
     end
 end
 
+-- On scrolling workspaces, left/right swap the whole column with its neighbour instead of
+-- moving the window out of its column. The outermost column stays put (wrap_swapcol = false).
+local function move_horizontal(dir)
+    local move = move_window_and_refresh(dir)
+    return function()
+        if is_scrolling_workspace() then
+            hl.dispatch(hl.dsp.layout("swapcol " .. dir))
+            hl.exec_cmd("qs -c ii ipc call bar refreshCorners")
+        else
+            move()
+        end
+    end
+end
+
 bind_direction_keys(
     mainMod .. " + SHIFT",
     "left",
-    move_window_and_refresh("l"),
-    { description = "Windows: Move window left" }
+    move_horizontal("l"),
+    { description = "Windows: Move window left (scrolling: swap column)" }
 )
 
 bind_direction_keys(
     mainMod .. " + SHIFT",
     "right",
-    move_window_and_refresh("r"),
-    { description = "Windows: Move window right" }
+    move_horizontal("r"),
+    { description = "Windows: Move window right (scrolling: swap column)" }
 )
 
 bind_direction_keys(
