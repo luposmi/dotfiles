@@ -7,9 +7,19 @@ keyboard navigation, column resizing, fullscreen restoration, and window removal
 It changes neither window widths nor focus. Strips narrower than the viewport keep
 Hyprland's normal centering; floating windows and other layouts are unaffected.
 
-The plugin hooks `CScrollTapeController::calculateCameraOffset`, clamps its result
-to `[0, strip extent - viewport size]`, and updates the stored offset. It has no
-polling timer. The compositor's API/ABI hash must match the installed headers.
+Fullscreen and maximized windows remember the viewport offset from before they
+were enlarged. Exiting restores that view after Hyprland has restored column
+widths and workspace rules, so enlarging the right window of a visible pair does
+not replace the left neighbor with the next column. Switching between fullscreen
+and maximized modes keeps the original snapshot. Each window has its own saved
+view, and restoration only applies while it still belongs to the same scrolling
+layout. The boundary limiter clamps the restored view if the strip has shrunk.
+
+The plugin hooks `CScrollTapeController::calculateCameraOffset` to clamp its
+result to `[0, strip extent - viewport size]`, and
+`Fullscreen::CFullscreenController::setFullscreenMode` to save and restore the
+viewport around fullscreen changes. It uses no polling timer or focus changes.
+The compositor's API/ABI hash must match the installed headers.
 
 `load.py` compiles and tests the source on the first start for each source/ABI
 combination, then caches the shared library in
