@@ -1,10 +1,16 @@
 [Unit]
 Description=HyprFM file chooser portal (Flatpak)
-PartOf=graphical-session.target
+# Its sandbox binds the document portal's mount (/run/user/$UID/doc) at start, so it has to
+# follow restarts of the document portal or it keeps pointing at a dead mount.
+Wants=xdg-document-portal.service
+After=xdg-document-portal.service
+PartOf=graphical-session.target xdg-document-portal.service
 
 [Service]
 Type=dbus
 BusName=org.freedesktop.impl.portal.desktop.hyprfm
-ExecStart=/usr/bin/flatpak run --own-name=org.freedesktop.impl.portal.desktop.hyprfm --command=xdg-desktop-portal-hyprfm io.github.soyeb_jim285.HyprFM
+# --die-with-parent: flatpak moves the app into its own scope, so without it stopping the unit
+# left the sandbox running with the bus name, and every later start failed.
+ExecStart=/usr/bin/flatpak run --die-with-parent --own-name=org.freedesktop.impl.portal.desktop.hyprfm --command=xdg-desktop-portal-hyprfm io.github.soyeb_jim285.HyprFM
 Restart=on-failure
 Slice=session.slice
