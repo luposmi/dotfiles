@@ -585,18 +585,46 @@ hl.bind(
     { description = "System: Power / session menu" }
 )
 
+-- Gives the keyboard back to the window you were in after a temporary window (like a file manager
+-- shown on top) goes away. Without it Hyprland picks the window under the mouse or its own last one.
+-- is_temporary(win) tells which windows never get the keyboard back.
+--   tracker.remember(workspace): before showing it, remember the focused window of that workspace
+--   tracker.leave(workspace, hide): run hide(), then focus the window you were last in: the one
+--     focused now if you clicked into another window meanwhile, else the remembered one
+local function focus_return(is_temporary)
+    local remembered = {}
+    local tracker = {}
+
+    function tracker.remember(workspace)
+        remembered[workspace.name] = hl.get_active_window()
+    end
+
+    function tracker.leave(workspace, hide)
+        local current = hl.get_active_window()
+        local back = current and not is_temporary(current) and current
+            or remembered[workspace.name] or hl.get_last_window()
+        remembered[workspace.name] = nil
+        hide()
+        if back and back.mapped and back.workspace == workspace and not is_temporary(back) then
+            hl.dispatch(hl.dsp.focus({ window = back }))
+        end
+    end
+
+    return tracker
+end
+
 local hyprfm_toggle_addr = nil
-local hyprfm_return_focus = {}
 
 local function is_hyprfm_window(win)
     local cls = win and win.class or ""
     return cls == "hyprfm" or cls == "io.github.soyeb_jim285.HyprFM"
 end
 
+local hyprfm_focus = focus_return(is_hyprfm_window)
+
 local function toggle_hyprfm_impl()
     local active_ws = hl.get_active_workspace()
     if not active_ws then
-        hl.exec_cmd("flatpak run io.github.soyeb_jim285.HyprFM")
         return
     end
 
@@ -628,25 +656,21 @@ local function toggle_hyprfm_impl()
     end
 
     local active_win = pick(on_active)
+-- Moving a floating window can refocus and refit the scrolling strip.
+-- Keep its offset fixed until HyprFM and the previous window have exchanged focus.
     if active_win then
-        local current = hl.get_active_window()
-        local previous = current and not is_hyprfm_window(current) and current
-            or hyprfm_return_focus[active_ws.name] or hl.get_last_window()
-        hyprfm_return_focus[active_ws.name] = nil
         hyprfm_toggle_addr = active_win.address
-        hl.dispatch(hl.dsp.window.move({
-            window = active_win,
-            workspace = "special:hyprfm",
-            follow = false,
-        }))
-        if previous and previous.mapped and previous.workspace == active_ws
-            and not is_hyprfm_window(previous) then
-            hl.dispatch(hl.dsp.focus({ window = previous }))
-        end
+        hyprfm_focus.leave(active_ws, function()
+            hl.dispatch(hl.dsp.window.move({
+                window = active_win,
+                workspace = "special:hyprfm",
+                follow = false,
+            }))
+        end)
         return
     end
 
-    hyprfm_return_focus[active_ws.name] = hl.get_active_window()
+    hyprfm_focus.remember(active_ws)
     local target = pick(in_stash) or pick(elsewhere)
     if target then
         hyprfm_toggle_addr = target.address
@@ -663,18 +687,14 @@ local function toggle_hyprfm_impl()
     hl.exec_cmd("flatpak run io.github.soyeb_jim285.HyprFM")
 end
 
--- Moving a floating window can refocus and refit the scrolling strip.
--- Keep its offset fixed until HyprFM and the previous window have exchanged focus.
 local function toggle_hyprfm()
     local workspace = hl.get_active_workspace()
-    if not workspace or workspace.tiled_layout ~= "scrolling" then
-        toggle_hyprfm_impl()
-        return
-    end
-    hl.dispatch(hl.dsp.layout("inhibit_scroll true"))
+    local scrolling = workspace and workspace.tiled_layout == "scrolling"
+    -- inhibit scrolling as otherwise, the focus could switch to the window to the right
+    if scrolling then hl.dispatch(hl.dsp.layout("inhibit_scroll true")) end
     local ok, err = pcall(toggle_hyprfm_impl)
-    hl.dispatch(hl.dsp.layout("inhibit_scroll false"))
-    if not ok then error(err) end
+    if scrolling then hl.dispatch(hl.dsp.layout("inhibit_scroll false")) end
+    if not ok then error(err, 0) end
 end
 
 hl.bind(
