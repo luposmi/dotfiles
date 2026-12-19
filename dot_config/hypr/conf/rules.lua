@@ -57,6 +57,13 @@ hl.window_rule({
     rounding = 0,
 })
 
+-- Chat and mail open two thirds wide on scrolling workspaces.
+hl.window_rule({
+    name = "wide-chat-and-mail",
+    match = { class = "^(im\\.riot\\.Riot|me\\.proton\\.Mail)$" },
+    scrolling_width = 0.667,
+})
+
 hl.window_rule({
     name = "noborder-fullscreen",
 
