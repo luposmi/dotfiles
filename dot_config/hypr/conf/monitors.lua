@@ -33,9 +33,9 @@ for _, i in ipairs(bogoShellScrollingWorkspaces) do
     hl.workspace_rule({
         workspace = tostring(i),
         layout = "scrolling",
-        gaps_in = 4,
+        gaps_in = 5,
         -- Scrolling adds the inner gap at the horizontal edges too.
-        gaps_out = { top = 6, right = 2, bottom = 6, left = 2 },
+        gaps_out = { top = 8, right = 3, bottom = 8, left = 3 },
     })
 end
 
