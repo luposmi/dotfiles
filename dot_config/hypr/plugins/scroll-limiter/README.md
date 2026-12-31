@@ -17,11 +17,14 @@ layout. The boundary limiter clamps the restored view if the strip has shrunk.
 
 A column that ends beside the left bar would still reach below it, and show through
 the translucent bar. Such a column moves further left, by the width of the bar, so
-that it is out of sight. It speeds up evenly over the last stretch (twice the
-bar's width), without a jump. Column order, widths and the viewport stay the same.
+that it is out of sight. During a swipe it stays with the fingers and only goes when
+the view snaps into place. Column order, widths and the viewport stay the same.
 When the bar's edge starts or stops cutting off a column, the plugin sends the event
 `scrollcut>>WORKSPACE,1` or `,0` on Hyprland's event socket, as Hyprland announces no
-scrolling; bogoShell changes the bar's tint with it.
+scrolling; bogoShell changes the bar's tint with it. While two workspaces slide past
+each other, `workspaceslide>>MONITOR,Y,ACTIVE,OTHER` says with every frame how far the
+active one is from its place, and once with 0 when it has arrived, so that the bar can
+show both workspaces' tints. Nothing is sent while nothing slides.
 
 The plugin hooks `CScrollTapeController::calculateCameraOffset` to clamp its
 result to `[0, strip extent - viewport size]`, `CScrollTapeController::calculateStripBox` to move columns out from under the bar, and

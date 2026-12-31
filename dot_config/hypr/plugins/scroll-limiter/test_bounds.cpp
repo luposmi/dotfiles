@@ -23,16 +23,14 @@ int main() {
     assert(boundedOffset(2, 1000, 0, 0) == 0);
 
     // The column before one beside the bar leaves the bar completely; one still in view stays in place.
-    assert(shiftBelowBar(0, 42) == 42);
-    assert(shiftBelowBar(-500, 42) == 42);
-    assert(shiftBelowBar(84, 42) == 0);
-    assert(shiftBelowBar(900, 42) == 0);
-    assert(shiftBelowBar(0, 0) == 0);
-    // In between it only ever moves the way the fingers do, and at most three quarters faster.
-    for (double visible = -10; visible < 140; visible += 1) {
-        const double step = 1 + shiftBelowBar(visible, 42) - shiftBelowBar(visible + 1, 42);
-        assert(step >= 1 && step <= 1.76);
-    }
+    assert(shiftBelowBar(0, 42, false) == 42);
+    assert(shiftBelowBar(-500, 42, false) == 42);
+    assert(shiftBelowBar(1, 42, false) == 42); // Rounded widths
+    assert(shiftBelowBar(10, 42, false) == 0);
+    assert(shiftBelowBar(0, 0, false) == 0);
+    // Nothing moves by itself during a swipe.
+    assert(shiftBelowBar(0, 42, true) == 0);
+    assert(shiftBelowBar(-500, 42, true) == 0);
 
     assert(!cutsColumn(0, 900, false));
     assert(!cutsColumn(-900, -42, false));

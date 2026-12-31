@@ -10,14 +10,11 @@ inline double boundedOffset(std::size_t columns, double extent, double viewport,
     return std::clamp(offset, 0.0, extent - viewport);
 }
 
-// How much further left a column goes once it leaves the viewport on that side, where a bar covers its end.
+// How much further left a column goes that has left the viewport on that side, where a bar covers its end.
 // visible: how far the column still reaches into the viewport. bar: from the monitor's edge to the viewport.
-// Grows evenly on the way out, so that a swipe moves the column out from under the bar without a jump.
-inline double shiftBelowBar(double visible, double bar) {
-    if (bar <= 0.0)
-        return 0.0;
-    const double left = std::clamp(visible / (2.0 * bar), 0.0, 1.0);
-    return bar * (1.0 - left * left * (3.0 - 2.0 * left));
+// Not during a swipe: the column stays with the fingers, and goes when the view snaps into place.
+inline double shiftBelowBar(double visible, double bar, bool swiping) {
+    return !swiping && bar > 0.0 && visible <= 2.0 ? bar : 0.0;
 }
 
 // Whether the viewport's left edge cuts off a column. In between, the last answer stays, so that a finger

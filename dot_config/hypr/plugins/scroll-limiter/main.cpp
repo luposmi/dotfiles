@@ -4,10 +4,13 @@
 #include <hyprland/src/layout/algorithm/Algorithm.hpp>
 #include <hyprland/src/managers/fullscreen/FullscreenController.hpp>
 #include <hyprland/src/desktop/view/window/Window.hpp>
+#include <hyprland/src/event/EventBus.hpp>
 #include <hyprland/src/ipc/s2/S2.hpp>
 #include <hyprland/src/output/Monitor.hpp>
+#include <hyprland/src/state/workspace/State.hpp>
 #include <hyprland/src/workspace/HLWorkspace.hpp>
 
+#include <cmath>
 #include <format>
 #include <stdexcept>
 #include <type_traits>
@@ -95,6 +98,10 @@ static double limitedCameraOffset(Controller* controller, const CBox& area, bool
     return limited;
 }
 
+static bool swiping = false;
+static CHyprSignalListener swipeBeginListener;
+static CHyprSignalListener swipeEndListener;
+
 static PHLWORKSPACE workspaceOf(const Controller* controller, size_t index) {
     if (index >= controller->stripCount())
         return {};
@@ -113,7 +120,7 @@ static void announceCut(Controller* controller, const CBox& area, double bar, bo
     for (size_t i = 0; i < controller->stripCount() && !now; ++i) {
         const double start = controller->calculateStripStart(i, area, fullscreenOnOne) - controller->getOffset();
         const double visible = start + controller->calculateStripSize(i, area, fullscreenOnOne);
-        now = cutsColumn(start, visible - shiftBelowBar(visible, bar), before);
+        now = cutsColumn(start, visible - shiftBelowBar(visible, bar, swiping), before);
     }
     if (now == before)
         return;
@@ -133,8 +140,40 @@ static CBox clearedStripBox(Controller* controller, size_t index, const CBox& ar
     const double bar = origin.x - monitor->logicalBox().x;
     if (index == 0)
         announceCut(controller, area, bar, fullscreenOnOne, workspace->addressableName());
-    box.x -= shiftBelowBar(box.x + box.w - origin.x, bar);
+    box.x -= shiftBelowBar(box.x + box.w - origin.x, bar, swiping);
     return box;
+}
+
+// While two workspaces slide past each other, by a swipe or an animation, tell the bar where they meet, with every
+// frame: "MONITOR,Y,ACTIVE,OTHER", with the active workspace Y px below its place. Y is 0 once, when it has arrived.
+static CHyprSignalListener frameListener;
+static std::unordered_map<std::string, std::string> slides;
+static void announceSlide(PHLMONITOR monitor) {
+    const auto active = monitor ? monitor->m_activeWorkspace : nullptr;
+    if (!active)
+        return;
+    const double y = std::round(active->m_renderOffset->value().y);
+    auto& before = slides[monitor->m_name];
+    if (y == 0 && before.empty())
+        return;
+
+    PHLWORKSPACE other;
+    double nearest = monitor->logicalBox().h; // It is in place itself when the active one is a whole screen away
+    for (const auto& ref : State::Workspace::state()->workspaceRefs()) {
+        const auto workspace = ref.lock();
+        if (y == 0 || !workspace || workspace == active || workspace->m_monitor != monitor || (!workspace->m_forceRendering && !workspace->m_renderOffset->isBeingAnimated()))
+            continue;
+        const double distance = std::abs(workspace->m_renderOffset->value().y);
+        if (distance < nearest) {
+            nearest = distance;
+            other = workspace;
+        }
+    }
+    auto now = std::format("{},{:.0f},{},{}", monitor->m_name, y + 0.0, active->addressableName(), other ? other->addressableName() : "");
+    if (now == before)
+        return;
+    IPC::Socket2::sock()->postEvent({"workspaceslide", now});
+    before = y == 0 ? "" : std::move(now);
 }
 
 APICALL EXPORT std::string PLUGIN_API_VERSION() {
@@ -190,10 +229,18 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     if (!fullscreenHook || !fullscreenHook->hook())
         throw std::runtime_error("scroll-limiter: could not install fullscreen viewport hook");
 
-    return {"scroll-limiter", "Bound scrolling layouts, keep columns out from under the bar and restore the viewport after fullscreen", "local", "1.4"};
+    // The end is announced before the layout snaps
+    swipeBeginListener = Event::bus()->m_events.gesture.swipe.begin.listen([] { swiping = true; });
+    swipeEndListener = Event::bus()->m_events.gesture.swipe.end.listen([] { swiping = false; });
+    frameListener = Event::bus()->m_events.render.pre.listen([](PHLMONITOR monitor) { announceSlide(monitor); });
+
+    return {"scroll-limiter", "Bound scrolling layouts, keep columns out from under the bar and restore the viewport after fullscreen", "local", "1.5"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
+    frameListener.reset();
+    swipeBeginListener.reset();
+    swipeEndListener.reset();
     if (fullscreenHook)
         fullscreenHook->unhook();
     if (stripHook)
