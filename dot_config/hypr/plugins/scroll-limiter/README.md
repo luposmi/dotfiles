@@ -15,8 +15,16 @@ and maximized modes keeps the original snapshot. Each window has its own saved
 view, and restoration only applies while it still belongs to the same scrolling
 layout. The boundary limiter clamps the restored view if the strip has shrunk.
 
+A column that ends beside the left bar would still reach below it, and show through
+the translucent bar. Such a column moves further left, by the width of the bar, so
+that it is out of sight. It speeds up evenly over the last stretch (twice the
+bar's width), without a jump. Column order, widths and the viewport stay the same.
+When the bar's edge starts or stops cutting off a column, the plugin sends the event
+`scrollcut>>WORKSPACE,1` or `,0` on Hyprland's event socket, as Hyprland announces no
+scrolling; bogoShell changes the bar's tint with it.
+
 The plugin hooks `CScrollTapeController::calculateCameraOffset` to clamp its
-result to `[0, strip extent - viewport size]`, and
+result to `[0, strip extent - viewport size]`, `CScrollTapeController::calculateStripBox` to move columns out from under the bar, and
 `Fullscreen::CFullscreenController::setFullscreenMode` to save and restore the
 viewport around fullscreen changes. It uses no polling timer or focus changes.
 The compositor's API/ABI hash must match the installed headers.

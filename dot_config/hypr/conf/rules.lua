@@ -102,6 +102,8 @@ hl.layer_rule({ match = { namespace = "quickshell:.*" }, blur = true })
 hl.layer_rule({ match = { namespace = "quickshell:.*" }, ignore_alpha = 0.35 })
 hl.layer_rule({ match = { namespace = "quickshell:background" }, blur = false })
 hl.layer_rule({ match = { namespace = "quickshell:verticalBar" }, animation = "slide" })
+-- Columns scrolled under the bar show through it; the scroll-limiter plugin moves those that end beside it away.
+hl.layer_rule({ match = { namespace = "quickshell:verticalBar" }, xray = false })
 hl.layer_rule({ match = { namespace = "quickshell:cheatsheet" }, animation = "slide bottom", xray = false })
 hl.layer_rule({ match = { namespace = "quickshell:notificationPopup" }, animation = "fade", xray = false })
 hl.layer_rule({ match = { namespace = "quickshell:overlay" }, no_anim = true, blur = true, xray = false, ignore_alpha = 0.35 })

@@ -4,7 +4,11 @@
 #include <hyprland/src/layout/algorithm/Algorithm.hpp>
 #include <hyprland/src/managers/fullscreen/FullscreenController.hpp>
 #include <hyprland/src/desktop/view/window/Window.hpp>
+#include <hyprland/src/ipc/s2/S2.hpp>
+#include <hyprland/src/output/Monitor.hpp>
+#include <hyprland/src/workspace/HLWorkspace.hpp>
 
+#include <format>
 #include <stdexcept>
 #include <type_traits>
 #include <unordered_map>
@@ -14,7 +18,11 @@ using Controller = Layout::Tiled::CScrollTapeController;
 using CameraOffset = double (*)(Controller*, const CBox&, bool);
 static_assert(std::is_same_v<decltype(&Controller::calculateCameraOffset), double (Controller::*)(const CBox&, bool)>);
 
+using StripBox = CBox (*)(Controller*, size_t, const CBox&, const Vector2D&, bool);
+static_assert(std::is_same_v<decltype(&Controller::calculateStripBox), CBox (Controller::*)(size_t, const CBox&, const Vector2D&, bool)>);
+
 static CFunctionHook* cameraHook = nullptr;
+static CFunctionHook* stripHook = nullptr;
 static CFunctionHook* fullscreenHook = nullptr;
 
 using FullscreenController = Fullscreen::CFullscreenController;
@@ -87,6 +95,48 @@ static double limitedCameraOffset(Controller* controller, const CBox& area, bool
     return limited;
 }
 
+static PHLWORKSPACE workspaceOf(const Controller* controller, size_t index) {
+    if (index >= controller->stripCount())
+        return {};
+    const auto column = controller->getStrip(index).userData.lock();
+    if (!column || column->targetDatas.empty())
+        return {};
+    const auto target = column->targetDatas.front()->target.lock();
+    return target ? target->workspace() : nullptr;
+}
+
+// Hyprland announces no scrolling. The bar looks different while it cuts off a window, so tell it when that changes.
+static std::unordered_map<std::string, bool> cutWorkspaces;
+static void announceCut(Controller* controller, const CBox& area, double bar, bool fullscreenOnOne, const std::string& workspace) {
+    bool& before = cutWorkspaces[workspace];
+    bool now = false;
+    for (size_t i = 0; i < controller->stripCount() && !now; ++i) {
+        const double start = controller->calculateStripStart(i, area, fullscreenOnOne) - controller->getOffset();
+        const double visible = start + controller->calculateStripSize(i, area, fullscreenOnOne);
+        now = cutsColumn(start, visible - shiftBelowBar(visible, bar), before);
+    }
+    if (now == before)
+        return;
+    before = now;
+    IPC::Socket2::sock()->postEvent({"scrollcut", std::format("{},{}", workspace, now ? 1 : 0)});
+}
+
+// A column that ends beside the bar would still reach below it, and show through a translucent bar as if it went on.
+static CBox clearedStripBox(Controller* controller, size_t index, const CBox& area, const Vector2D& origin, bool fullscreenOnOne) {
+    CBox box = reinterpret_cast<StripBox>(stripHook->m_original)(controller, index, area, origin, fullscreenOnOne);
+    if (!controller->isPrimaryHorizontal() || controller->isReversed())
+        return box;
+    const auto workspace = workspaceOf(controller, index);
+    const auto monitor = workspace ? workspace->m_monitor.lock() : nullptr;
+    if (!monitor)
+        return box;
+    const double bar = origin.x - monitor->logicalBox().x;
+    if (index == 0)
+        announceCut(controller, area, bar, fullscreenOnOne, workspace->addressableName());
+    box.x -= shiftBelowBar(box.x + box.w - origin.x, bar);
+    return box;
+}
+
 APICALL EXPORT std::string PLUGIN_API_VERSION() {
     return HYPRLAND_API_VERSION;
 }
@@ -110,6 +160,21 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     if (!cameraHook || !cameraHook->hook())
         throw std::runtime_error("scroll-limiter: could not install camera boundary hook");
 
+    const auto stripMatches = HyprlandAPI::findFunctionsByName(handle, "calculateStripBox");
+    const SFunctionMatch* stripTarget = nullptr;
+    for (const auto& match : stripMatches) {
+        if (match.demangled.starts_with("Layout::Tiled::CScrollTapeController::calculateStripBox(")) {
+            if (stripTarget)
+                throw std::runtime_error("scroll-limiter: ambiguous column function");
+            stripTarget = &match;
+        }
+    }
+    if (!stripTarget)
+        throw std::runtime_error("scroll-limiter: column function not found");
+    stripHook = HyprlandAPI::createFunctionHook(handle, stripTarget->address, reinterpret_cast<void*>(clearedStripBox));
+    if (!stripHook || !stripHook->hook())
+        throw std::runtime_error("scroll-limiter: could not install column hook");
+
     const auto fullscreenMatches = HyprlandAPI::findFunctionsByName(handle, "setFullscreenMode");
     const SFunctionMatch* fullscreenTarget = nullptr;
     for (const auto& match : fullscreenMatches) {
@@ -125,14 +190,17 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     if (!fullscreenHook || !fullscreenHook->hook())
         throw std::runtime_error("scroll-limiter: could not install fullscreen viewport hook");
 
-    return {"scroll-limiter", "Bound scrolling layouts and restore their viewport after fullscreen", "local", "1.2"};
+    return {"scroll-limiter", "Bound scrolling layouts, keep columns out from under the bar and restore the viewport after fullscreen", "local", "1.4"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
     if (fullscreenHook)
         fullscreenHook->unhook();
+    if (stripHook)
+        stripHook->unhook();
     if (cameraHook)
         cameraHook->unhook();
+    stripHook = nullptr;
     fullscreenHook = nullptr;
     cameraHook = nullptr;
     savedViewports.clear();

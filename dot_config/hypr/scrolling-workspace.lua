@@ -208,7 +208,8 @@ local function restore(name, state)
         local follow = hl.get_config("scrolling.follow_focus")
         hl.config({ scrolling = { follow_focus = 0 } })
         local ok, err = pcall(function()
-            layout("move " .. tostring(state.x - reference.at.x))
+            -- Out of view it is further left than its column (scroll-limiter), so the first move only brings it back.
+            for _ = 1, 2 do layout("move " .. tostring(state.x - reference.at.x)) end
             layout("inhibit_scroll true")
             if selected and selected.mapped then focus(selected)
             elseif state.focus and find(state.focus, name) then focus(find(state.focus, name)) end
