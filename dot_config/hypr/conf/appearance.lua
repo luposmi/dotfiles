@@ -15,8 +15,18 @@ local function read_theme_color(key, fallback)
     return fallback
 end
 
+-- The color halfway between two
+local function between(one, other)
+    local channels = {}
+    for i = 6, 10, 2 do
+        channels[#channels + 1] = math.floor((tonumber(one:sub(i, i + 1), 16) + tonumber(other:sub(i, i + 1), 16)) / 2 + 0.5)
+    end
+    return string.format("rgba(%02x%02x%02xff)", table.unpack(channels))
+end
+
 local active_border_col = read_theme_color("outline", "rgba(8e9285ff)")
-local inactive_border_col = read_theme_color("surface_container_highest", "rgba(343530ff)")
+-- outline_variant alone hardly shows on a dark wallpaper. The bar's corners have the same color (bogoShell's VerticalBar.qml).
+local inactive_border_col = between(active_border_col, read_theme_color("outline_variant", "rgba(44483dff)"))
 
 hl.config({
     input = {

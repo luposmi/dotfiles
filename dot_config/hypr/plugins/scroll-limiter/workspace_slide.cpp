@@ -60,7 +60,7 @@ void announceWorkspaceSlide(const PHLMONITOR& monitor) {
             other = workspace;
         }
     }
-    const bool drawn = isBarDrawn(monitor);
+    const bool drawn = drawnBar(monitor).has_value();
     auto now = std::format("{},{:.0f},{},{},{}", monitor->m_name, y + 0.0, active->addressableName(),
                            other ? other->addressableName() : "", drawn ? 1 : 0);
     if (now == before)

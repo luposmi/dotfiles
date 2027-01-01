@@ -33,18 +33,18 @@ PHLWORKSPACE workspaceOf(const Controller* controller, size_t index) {
 }
 
 // Hyprland announces no scrolling. The bar looks different while it cuts off a window, so tell it when that changes.
-void announceCut(Controller* controller, const CBox& area, double bar, bool fullscreenOnOne, const std::string& workspace) {
-    bool& before = cutWorkspaces[workspace];
+void announceCut(Controller* controller, const CBox& area, double bar, bool fullscreenOnOne, const PHLWORKSPACE& workspace) {
+    bool& before = cutWorkspaces[workspace->addressableName()];
     bool now = false;
     for (size_t i = 0; i < controller->stripCount() && !now; ++i) {
         const double start = controller->calculateStripStart(i, area, fullscreenOnOne) - controller->getOffset();
         const double visible = start + controller->calculateStripSize(i, area, fullscreenOnOne);
-        now = cutsColumn(start, visible - shiftBelowBar(visible, bar, isSwiping()), before);
+        now = cutsColumn(start, visible - shiftBelowBar(visible, bar, isScrolling(workspace)), before);
     }
     if (now == before)
         return;
     before = now;
-    IPC::Socket2::sock()->postEvent({"scrollcut", std::format("{},{}", workspace, now ? 1 : 0)});
+    IPC::Socket2::sock()->postEvent({"scrollcut", std::format("{},{}", workspace->addressableName(), now ? 1 : 0)});
 }
 
 // A column that ends beside the bar would still reach below it, and show through a translucent bar as if it went on.
@@ -58,12 +58,17 @@ CBox clearedStripBox(Controller* controller, size_t index, const CBox& area, con
         return box;
     const double bar = origin.x - monitor->logicalBox().x;
     if (index == 0)
-        announceCut(controller, area, bar, fullscreenOnOne, workspace->addressableName());
-    box.x -= shiftBelowBar(box.x + box.w - origin.x, bar, isSwiping());
+        announceCut(controller, area, bar, fullscreenOnOne, workspace);
+    box.x -= shiftBelowBar(box.x + box.w - origin.x, bar, isScrolling(workspace));
     return box;
 }
 
 } // namespace
+
+bool isColumnCut(const PHLWORKSPACE& workspace) {
+    const auto cut = cutWorkspaces.find(workspace->addressableName());
+    return cut != cutWorkspaces.end() && cut->second;
+}
 
 void initBarClearance(HANDLE handle) {
     stripHook = hookUniqueFunction(handle, "calculateStripBox",
