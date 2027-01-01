@@ -28,9 +28,14 @@ def main():
     if header_hash != runtime["commit"]:
         raise RuntimeError("Hyprland headers differ from the running compositor; restart Hyprland after the upgrade")
 
+    sources = sorted([*source.glob("*.hpp"), *source.glob("*.cpp")], key=lambda p: p.name)
+    plugin_sources = [p for p in sources if p.suffix == ".cpp" and not p.name.startswith("test_")]
+
     digest = hashlib.sha256(runtime["abiHash"].encode())
-    for name in ["main.cpp", "bounds.hpp", "test_bounds.cpp"]:
-        digest.update((source / name).read_bytes())
+    for path in sources:
+        digest.update(path.name.encode())
+        digest.update(b"\0")
+        digest.update(path.read_bytes())
     cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "hyprland" / "scroll-limiter"
     cache.mkdir(parents=True, exist_ok=True)
     binary = cache / f"{digest.hexdigest()[:24]}.so"
@@ -40,7 +45,7 @@ def main():
             subprocess.run(["c++", "-std=c++23", "-O2", str(source / "test_bounds.cpp"), "-o", str(build / "test")], check=True)
             subprocess.run([str(build / "test")], check=True)
             subprocess.run(["c++", "-std=c++26", "-O2", "-fPIC", "-fno-gnu-unique", "-shared", *flags,
-                            str(source / "main.cpp"), "-o", str(build / "plugin.so")], check=True)
+                            *(str(p) for p in plugin_sources), "-o", str(build / "plugin.so")], check=True)
             (build / "plugin.so").replace(binary)
     subprocess.run(["hyprctl", "plugin", "load", str(binary)], check=True)
     if not any(plugin["name"] == "scroll-limiter" for plugin in json.loads(hyprctl("-j", "plugin", "list"))):

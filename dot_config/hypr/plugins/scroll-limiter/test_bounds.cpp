@@ -38,4 +38,26 @@ int main() {
     assert(!cutsColumn(-895, 5, false));
     assert(cutsColumn(-895, 5, true));
     assert(!cutsColumn(-900, 0, true));
+
+    // The bar: two workspaces share it, in one sharp row.
+    using Rows = std::vector<BarRows>;
+    assert((barRows(1200, 1, {{300, 1500, 2}, {-900, 300, 3}}) == Rows{{0, 300, 3}, {300, 1200, 2}}));
+    // At rest, and beside another of the same color, it is all one.
+    assert((barRows(1200, 1, {{0, 1200, 2}}) == Rows{{0, 1200, 2}}));
+    assert((barRows(1200, 1, {{300, 1500, 2}, {-900, 300, 2}}) == Rows{{0, 1200, 2}}));
+    // After a reversal they move apart, and the wallpaper shows between them.
+    assert((barRows(1200, 1, {{600, 1800, 2}, {-900, 300, 3}}) == Rows{{0, 300, 3}, {300, 600, 1}, {600, 1200, 2}}));
+    // Where two overlap, the last one counts. Without any, it is beside the wallpaper.
+    assert((barRows(1200, 1, {{0, 1200, 2}, {800, 2000, 3}}) == Rows{{0, 800, 2}, {800, 1200, 3}}));
+    assert((barRows(1200, 1, {}) == Rows{{0, 1200, 1}}));
+    assert((barRows(1200, 1, {{1200, 2400, 2}, {0, 1200, 3}}) == Rows{{0, 1200, 3}}));
+
+    // Its shape: the strip, and corners that end where the circle begins.
+    assert(barCoverage(0, 600, 1200, 42, 23) == 1);
+    assert(barCoverage(41, 0, 1200, 42, 23) == 1);
+    assert(barCoverage(42, 600, 1200, 42, 23) == 0);
+    assert(barCoverage(42, 0, 1200, 42, 23) == 1);
+    assert(barCoverage(42, 1199, 1200, 42, 23) == 1);
+    assert(barCoverage(64, 22, 1200, 42, 23) == 0);
+    assert(barCoverage(65, 0, 1200, 42, 23) == 0);
 }
