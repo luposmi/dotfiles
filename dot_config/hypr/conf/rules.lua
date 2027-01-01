@@ -79,6 +79,9 @@ hl.window_rule({
 -- Window & Layer rules for Quickshell (ported from end-4/dots-hyprland)
 hl.window_rule({ match = { class = "^()$", title = "^()$" }, no_blur = true })
 hl.window_rule({ match = { class = "negative:^(hyprfm|io\\.github\\.soyeb_jim285\\.HyprFM)$" }, no_blur = true })
+-- bogoShell makes the background of terminals see-through while the wallpaper shows.
+hl.window_rule({ match = { class = "^Alacritty$" }, no_blur = false })
+hl.window_rule({ match = { class = "^moe\\.sable\\.client$" }, no_blur = false })
 hl.window_rule({ match = { float = 0 }, no_shadow = true })
 hl.window_rule({ match = { title = ".*Shell conflicts.*" }, float = true })
 
@@ -116,6 +119,7 @@ hl.layer_rule({ match = { namespace = "quickshell:osk" }, order = -1 })
 hl.layer_rule({ match = { namespace = "quickshell:polkit" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "quickshell:popup" }, blur = true, xray = false })
 hl.layer_rule({ match = { namespace = "quickshell:clockPopup" }, animation = "popin 94%", blur = true, xray = false })
+hl.layer_rule({ match = { namespace = "quickshell:musicPlayer" }, animation = "popin 94%", blur = true, xray = false })
 hl.layer_rule({ match = { namespace = "quickshell:mediaControls" }, xray = false })
 hl.layer_rule({ match = { namespace = "quickshell:reloadPopup" }, animation = "slide" })
 hl.layer_rule({ match = { namespace = "quickshell:regionSelector" }, no_anim = true })

@@ -8,18 +8,6 @@ local focus_return = util.focus_return
 
 -- Utility programs (handled by Quickshell dialogs & launcher)
 hl.bind(
-    mainMod .. " + A",
-    hl.dsp.global("quickshell:audioOutputToggle"),
-    { description = "Apps: Audio output & volume mixer" }
-)
-
-hl.bind(
-    mainMod .. " + B",
-    hl.dsp.global("quickshell:bluetoothToggle"),
-    { description = "Apps: Bluetooth devices" }
-)
-
-hl.bind(
     mainMod .. " + SHIFT + S",
     hl.dsp.global("quickshell:calendarWeekToggle"),
     { description = "Apps: Calendar week view" }

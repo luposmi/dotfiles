@@ -93,6 +93,10 @@ local catppuccin = {
         highlight_overrides = {
             all = function(colors)
                 return {
+                    -- The terminal's background, which bogoShell can make see-through. transparent_background
+                    -- would also remove the backgrounds of menus, the status line and diffs.
+                    Normal = { bg = colors.none },
+                    NormalNC = { bg = colors.none },
                     CurSearch = { bg = colors.sky },
                     IncSearch = { bg = colors.sky },
                     CursorLineNr = { fg = colors.blue, style = { "bold" } },
